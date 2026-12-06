@@ -39,6 +39,7 @@ func _physics_process(delta: float) -> void:
 		var spin_direction := 1.0 if gun.flip_v else -1.0
 		gun_spin.rotation += reload_spin_speed * delta * spin_direction
 		$GunPivot/GunSpinShadow.global_rotation = gun_spin.global_rotation
+		$GunPivot/GunSpinShadow.global_position = gun_spin.global_position + Vector2(1.8, 3.6)
 		if reload_timer <= 0.0:
 			finish_reload()
 	else:
@@ -148,6 +149,7 @@ func update_gun(delta: float) -> void:
 	$GunPivot/GunShadow.flip_v = gun.flip_v
 	gun.flip_v = abs(target_angle) > PI / 2
 	$GunPivot/GunShadow.flip_v = gun.flip_v
+	$GunPivot/GunShadow.global_position = gun.global_position + Vector2(2.5, 5)
 
 func shoot() -> void:
 	if ping_pong_ball_scene == null:

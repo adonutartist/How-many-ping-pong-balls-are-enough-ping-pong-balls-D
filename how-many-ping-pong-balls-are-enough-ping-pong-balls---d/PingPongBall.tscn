@@ -17,7 +17,7 @@ texture = ExtResource("2_cxy16")
 modulate = Color(0, 0, 0, 0.5882353)
 show_behind_parent = true
 z_index = -1
-position = Vector2(2, 3)
+position = Vector2(1, 2)
 texture = ExtResource("2_cxy16")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=79396882]
