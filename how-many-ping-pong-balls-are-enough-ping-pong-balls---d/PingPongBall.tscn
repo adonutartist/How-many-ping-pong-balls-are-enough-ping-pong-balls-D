@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://hs32i58o2sfp"]
+
+[ext_resource type="Script" uid="uid://bdlhreoyv5e0w" path="res://ping_pong_ball.gd" id="1_y2xts"]
+[ext_resource type="Texture2D" uid="uid://u6xg3jy1v1c2" path="res://ping pong.png" id="2_cxy16"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_4ffog"]
+radius = 8.0
+
+[node name="PingPongBall" type="Area2D" unique_id=517619812]
+scale = Vector2(0.5, 0.5)
+script = ExtResource("1_y2xts")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=627694655]
+texture = ExtResource("2_cxy16")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=79396882]
+shape = SubResource("CircleShape2D_4ffog")
