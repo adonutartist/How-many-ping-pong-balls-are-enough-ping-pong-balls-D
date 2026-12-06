@@ -13,5 +13,12 @@ script = ExtResource("1_y2xts")
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=627694655]
 texture = ExtResource("2_cxy16")
 
+[node name="Shadow" type="Sprite2D" parent="." unique_id=506988572]
+modulate = Color(0, 0, 0, 0.5882353)
+show_behind_parent = true
+z_index = -1
+position = Vector2(2, 3)
+texture = ExtResource("2_cxy16")
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=79396882]
 shape = SubResource("CircleShape2D_4ffog")

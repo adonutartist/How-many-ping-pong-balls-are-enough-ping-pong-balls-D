@@ -5,6 +5,7 @@ extends CharacterBody2D
 @export var afterimage_interval: float = 0.05
 @export var afterimage_color: Color = Color(0.2, 0.9, 0.85, 0.65)
 var is_dashing: bool = false
+@onready var player_shadow: AnimatedSprite2D = $AnimatedSprite2D/PlayerShadow
 var dash_timer: float = 0.0
 var afterimage_timer: float = 0.0
 var dash_direction: Vector2 = Vector2.RIGHT
@@ -27,6 +28,7 @@ var current_ammo: int = 5
 var is_reloading: bool = false
 var reload_timer: float = 0.0
 @onready var gun_spin: Sprite2D = $GunPivot/GunSpin
+@onready var dash_particles: GPUParticles2D = $DashParticles
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
@@ -36,6 +38,7 @@ func _physics_process(delta: float) -> void:
 		reload_timer -= delta
 		var spin_direction := 1.0 if gun.flip_v else -1.0
 		gun_spin.rotation += reload_spin_speed * delta * spin_direction
+		$GunPivot/GunSpinShadow.global_rotation = gun_spin.global_rotation
 		if reload_timer <= 0.0:
 			finish_reload()
 	else:
@@ -60,6 +63,7 @@ func _physics_process(delta: float) -> void:
 			afterimage_timer = afterimage_interval
 		if dash_timer <= 0:
 			is_dashing = false
+			dash_particles.emitting = false
 	else:
 		velocity = direction * speed
 		if direction.x < 0:
@@ -85,6 +89,7 @@ func _on_animated_sprite_2d_animation_finished() -> void:
 
 func start_dash(direction: Vector2) -> void:
 	is_dashing = true
+	dash_particles.emitting = true
 	dash_timer = dash_duration
 	afterimage_timer = 0.0
 	if direction != Vector2.ZERO:
@@ -98,6 +103,13 @@ func start_dash(direction: Vector2) -> void:
 		dash_direction = Vector2.LEFT if sprite.flip_h else Vector2.RIGHT
 		dash_animation = "idle"
 	sprite.play(dash_animation)
+	var opposite_direction := -dash_direction.normalized()
+	var particle_material := dash_particles.process_material as ParticleProcessMaterial
+	particle_material.direction = Vector3(
+		opposite_direction.x,
+		opposite_direction.y,
+		0.0
+	)
 
 func create_afterimage() -> void:
 	var ghost := Sprite2D.new()
@@ -132,7 +144,10 @@ func update_gun(delta: float) -> void:
 		target_angle,
 		12.0 * delta
 	)
+	$GunPivot/GunShadow.global_rotation = gun.global_rotation
+	$GunPivot/GunShadow.flip_v = gun.flip_v
 	gun.flip_v = abs(target_angle) > PI / 2
+	$GunPivot/GunShadow.flip_v = gun.flip_v
 
 func shoot() -> void:
 	if ping_pong_ball_scene == null:
@@ -152,6 +167,8 @@ func shoot() -> void:
 		start_reload()
 
 func start_reload() -> void:
+	$GunPivot/GunShadow.visible = false
+	$GunPivot/GunSpinShadow.visible = true
 	is_reloading = true
 	reload_timer = reload_duration
 	gun.visible = false
@@ -159,9 +176,17 @@ func start_reload() -> void:
 	gun_spin.rotation = 0.0
 
 func finish_reload() -> void:
+	$GunPivot/GunShadow.visible = true
+	$GunPivot/GunSpinShadow.visible = false
 	is_reloading = false
 	current_ammo = max_ammo
 	gun_spin.visible = false
 	gun.visible = true
 	gun_spin.rotation = 0.0
 	fire_timer = 0.0
+
+func _process(_delta: float) -> void:
+	player_shadow.animation = sprite.animation
+	player_shadow.frame = sprite.frame
+	player_shadow.frame_progress = sprite.frame_progress
+	player_shadow.flip_h = sprite.flip_h
