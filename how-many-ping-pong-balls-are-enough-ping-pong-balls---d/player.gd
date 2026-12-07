@@ -5,6 +5,10 @@ extends CharacterBody2D
 @export var afterimage_interval: float = 0.05
 @export var afterimage_color: Color = Color(0.2, 0.9, 0.85, 0.65)
 var is_dashing: bool = false
+@export var enemy_scene: PackedScene
+@export var enemy_spawn_interval: float = 3.0
+@export var enemy_spawn_margin: float = 60.0
+var enemy_spawn_timer: float = 2.0
 @onready var player_shadow: AnimatedSprite2D = $AnimatedSprite2D/PlayerShadow
 var dash_timer: float = 0.0
 var afterimage_timer: float = 0.0
@@ -29,10 +33,21 @@ var is_reloading: bool = false
 var reload_timer: float = 0.0
 @onready var gun_spin: Sprite2D = $GunPivot/GunSpin
 @onready var dash_particles: GPUParticles2D = $DashParticles
+@export var enemy_fast_scene: PackedScene
+@export var enemy_fast_spawn_interval: float = 7.0
+var enemy_fast_spawn_timer: float = 4.0
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	enemy_spawn_timer -= delta
+	if enemy_spawn_timer <= 0.0:
+		spawn_enemy()
+		enemy_spawn_timer = enemy_spawn_interval
+	enemy_fast_spawn_timer -= delta
+	if enemy_fast_spawn_timer <= 0.0:
+		spawn_fast_enemy()
+		enemy_fast_spawn_timer = enemy_fast_spawn_interval
 	update_gun(delta)
 	if is_reloading:
 		reload_timer -= delta
@@ -192,3 +207,75 @@ func _process(_delta: float) -> void:
 	player_shadow.frame = sprite.frame
 	player_shadow.frame_progress = sprite.frame_progress
 	player_shadow.flip_h = sprite.flip_h
+
+func spawn_enemy() -> void:
+	if enemy_scene == null:
+		return
+	var enemy = enemy_scene.instantiate()
+	get_parent().add_child(enemy)
+	var viewport_size := get_viewport_rect().size
+	var camera_zoom: Vector2 = $Camera2D.zoom
+	var half_size: Vector2 = viewport_size / camera_zoom / 2.0
+	var side := randi_range(0, 3)
+	var spawn_position := global_position
+	match side:
+		0: #topp
+			spawn_position += Vector2(
+				randf_range(-half_size.x, half_size.x),
+				-half_size.y - enemy_spawn_margin
+			)
+		1: #Botton
+			spawn_position += Vector2(
+				randf_range(-half_size.x, half_size.x),
+				half_size.y + enemy_spawn_margin
+			)
+		2: #Left
+			spawn_position += Vector2(
+				-half_size.x - enemy_spawn_margin,
+				randf_range(-half_size.y, half_size.y)
+			)
+		3: #Right
+			spawn_position += Vector2(
+				half_size.x + enemy_spawn_margin,
+				randf_range(-half_size.y, half_size.y)
+			)
+	enemy.global_position = spawn_position
+	enemy.target = self
+
+func _ready() -> void:
+	set_collision_mask_value(2, true)
+
+
+func spawn_fast_enemy() -> void:
+	if enemy_fast_scene == null:
+		return
+	var enemy = enemy_fast_scene.instantiate()
+	get_parent().add_child(enemy)
+	var viewport_size: Vector2 = get_viewport_rect().size
+	var camera_zoom: Vector2 = $Camera2D.zoom
+	var half_size: Vector2 = viewport_size / camera_zoom / 2.0
+	var spawn_position := global_position
+	var side := randi_range(0, 3)
+	match side:
+		0:
+			spawn_position += Vector2(
+				randf_range(-half_size.x, half_size.x),
+				-half_size.y - enemy_spawn_margin
+			)
+		1:
+			spawn_position += Vector2(
+				randf_range(-half_size.x, half_size.x),
+				half_size.y + enemy_spawn_margin
+			)
+		2:
+			spawn_position += Vector2(
+				-half_size.x - enemy_spawn_margin,
+				randf_range(-half_size.y, half_size.y)
+			)
+		3:
+			spawn_position += Vector2(
+				half_size.x + enemy_spawn_margin,
+				randf_range(-half_size.y, half_size.y)
+			)
+	enemy.global_position = spawn_position
+	enemy.target = self

@@ -1,0 +1,49 @@
+extends CharacterBody2D
+@export var speed: float = 75.0
+@export var max_health: int = 3
+@export var knockback_strength: float = 180.0
+@export var knockback_recovery: float = 700.0
+@export var hurt_duration: float = 0.25
+var health: int
+var target: Node2D
+var hurt_timer: float = 0.0
+@export var stop_distance: float = 50.0
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+
+func _ready() -> void:
+	health = max_health
+	collision_layer = 2
+	collision_mask = 3
+	sprite.play("move")
+
+func _physics_process(delta: float) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	if hurt_timer > 0.0:
+		hurt_timer -= delta
+		velocity = velocity.move_toward(
+			Vector2.ZERO,
+			knockback_recovery * delta
+		)
+		if hurt_timer <= 0.0:
+			sprite.play("move")
+	else:
+		var to_target := target.global_position - global_position
+		var distance := to_target.length()
+		if distance > stop_distance:
+			var direction := to_target.normalized()
+			velocity = direction * speed
+			if direction.x != 0.0:
+				sprite.flip_h = direction.x < 0.0
+		else:
+			velocity = Vector2.ZERO
+	move_and_slide()
+
+func take_damage(amount: int, hit_position: Vector2) -> void:
+	health -= amount
+	var knockback_direction := (global_position - hit_position).normalized()
+	velocity = knockback_direction * knockback_strength
+	hurt_timer = hurt_duration
+	sprite.play("hurt")
+	if health <= 0:
+		queue_free()

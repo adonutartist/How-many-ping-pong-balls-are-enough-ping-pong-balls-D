@@ -7,6 +7,9 @@ var life_timer: float = 0.0
 
 func _ready() -> void:
 	rotation_speed = randf_range(-12.0, 12.0)
+	collision_layer = 0
+	collision_mask = 2
+	body_entered.connect(_on_body_entered)
 
 func _physics_process(delta: float) -> void:
 	global_position += direction * speed * delta
@@ -19,3 +22,8 @@ func _physics_process(delta: float) -> void:
 
 func set_direction(new_direction: Vector2) -> void:
 	direction = new_direction.normalized()
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.has_method("take_damage"):
+		body.take_damage(1, global_position)
+		queue_free()

@@ -1,9 +1,11 @@
 [gd_scene format=4 uid="uid://cbp8ahk75cc07"]
 
 [ext_resource type="Script" uid="uid://b6e0rj0757ovk" path="res://player.gd" id="1_xhfnw"]
+[ext_resource type="PackedScene" uid="uid://xx7uoaf535fc" path="res://Enemy.tscn" id="2_5ncpa"]
 [ext_resource type="PackedScene" uid="uid://hs32i58o2sfp" path="res://PingPongBall.tscn" id="2_e80uo"]
 [ext_resource type="Texture2D" uid="uid://rdr1eheo1h1m" path="res://Player.png" id="2_kpjcp"]
 [ext_resource type="Texture2D" uid="uid://bh5oj1fnhvtfd" path="res://PlayerGuns.png" id="3_kne1u"]
+[ext_resource type="PackedScene" uid="uid://cwjqx774hqjnf" path="res://EnemyFast.tscn" id="4_wi0c6"]
 [ext_resource type="Texture2D" uid="uid://b00ku7a0i34i0" path="res://GunSpin.png" id="5_cxr5p"]
 [ext_resource type="Texture2D" uid="uid://dqrnbah77pqif" path="res://dashCloud.png" id="6_dtqjt"]
 [ext_resource type="Texture2D" uid="uid://dqce4cv5xl3ob" path="res://FuzzPatches.png" id="6_tdg3f"]
@@ -170,7 +172,9 @@ size = Vector2(10, 2482.75)
 
 [node name="Player" type="CharacterBody2D" unique_id=889236791]
 script = ExtResource("1_xhfnw")
+enemy_scene = ExtResource("2_5ncpa")
 ping_pong_ball_scene = ExtResource("2_e80uo")
+enemy_fast_scene = ExtResource("4_wi0c6")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=416368618]
 scale = Vector2(3, 3)
