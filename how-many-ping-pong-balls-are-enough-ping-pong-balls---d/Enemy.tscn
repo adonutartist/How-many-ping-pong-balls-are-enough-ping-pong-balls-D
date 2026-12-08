@@ -71,6 +71,14 @@ max_health = 8
 sprite_frames = SubResource("SpriteFrames_txj4k")
 animation = &"hurt"
 
+[node name="Shadow" type="AnimatedSprite2D" parent="AnimatedSprite2D" unique_id=727783291]
+modulate = Color(0, 0, 0, 0.5882353)
+show_behind_parent = true
+position = Vector2(1, 2)
+scale = Vector2(0.99999994, 0.99999994)
+sprite_frames = SubResource("SpriteFrames_txj4k")
+animation = &"hurt"
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1438770434]
 position = Vector2(0, -1.5)
 shape = SubResource("CapsuleShape2D_txj4k")

@@ -12,6 +12,7 @@ var target: Node2D
 var hurt_timer: float = 0.0
 var enraged: bool = false
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var shadow: AnimatedSprite2D = $AnimatedSprite2D/Shadow
 @export var avoidance_radius: float = 75.0
 @export var avoidance_strength: float = 2.5
 
@@ -85,3 +86,9 @@ func apply_knockback(direction: Vector2, strength: float) -> void:
 	hurt_timer = maxf(hurt_timer, 0.25)
 	sprite.speed_scale = 1.0
 	sprite.play("hurt")
+
+func _process(_delta: float) -> void:
+	shadow.animation = sprite.animation
+	shadow.frame = sprite.frame
+	shadow.frame_progress = sprite.frame_progress
+	shadow.flip_h = sprite.flip_h

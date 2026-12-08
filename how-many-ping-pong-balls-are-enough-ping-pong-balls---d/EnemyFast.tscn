@@ -108,6 +108,14 @@ sprite_frames = SubResource("SpriteFrames_txj4k")
 animation = &"walk"
 frame_progress = 0.6266606
 
+[node name="Shadow" type="AnimatedSprite2D" parent="AnimatedSprite2D" unique_id=1473861634]
+modulate = Color(0, 0, 0, 0.5882353)
+show_behind_parent = true
+position = Vector2(1, 2)
+sprite_frames = SubResource("SpriteFrames_txj4k")
+animation = &"walk"
+frame_progress = 0.6266606
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1993794004]
 position = Vector2(1.5, 8.5)
 shape = SubResource("RectangleShape2D_4ffog")

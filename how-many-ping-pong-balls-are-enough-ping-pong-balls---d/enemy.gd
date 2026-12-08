@@ -9,6 +9,7 @@ var target: Node2D
 var hurt_timer: float = 0.0
 @export var stop_distance: float = 50.0
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var shadow: AnimatedSprite2D = $AnimatedSprite2D/Shadow
 
 func _ready() -> void:
 	health = max_health
@@ -55,3 +56,9 @@ func apply_knockback(direction: Vector2, strength: float) -> void:
 	velocity = direction * strength
 	hurt_timer = maxf(hurt_timer, 0.25)
 	sprite.play("hurt")
+
+func _process(_delta: float) -> void:
+	shadow.animation = sprite.animation
+	shadow.frame = sprite.frame
+	shadow.frame_progress = sprite.frame_progress
+	shadow.flip_h = sprite.flip_h
