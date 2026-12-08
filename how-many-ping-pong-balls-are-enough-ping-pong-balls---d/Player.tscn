@@ -289,7 +289,7 @@ color = Color(0, 0, 0, 1)
 layout_mode = 0
 offset_right = 260.0
 offset_bottom = 28.0
-color = Color(0.10980392, 0.10980392, 0.10980392, 0.80784315)
+color = Color(0, 0, 0, 0.55)
 
 [node name="HPFill" type="ColorRect" parent="HUD/HealthBar" unique_id=461723346]
 layout_mode = 0

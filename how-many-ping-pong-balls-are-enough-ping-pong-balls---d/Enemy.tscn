@@ -62,7 +62,7 @@ animations = [{
 radius = 12.0
 height = 41.0
 
-[node name="Enemy" type="CharacterBody2D" unique_id=1056767787]
+[node name="Enemy" type="CharacterBody2D" unique_id=1056767787 groups=["enemies"]]
 scale = Vector2(1.6, 1.6)
 script = ExtResource("1_s7bn3")
 max_health = 8

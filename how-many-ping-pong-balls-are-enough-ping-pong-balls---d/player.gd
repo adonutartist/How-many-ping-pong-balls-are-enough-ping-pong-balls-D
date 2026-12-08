@@ -320,6 +320,8 @@ func take_player_damage(amount: int) -> void:
 		current_shield -= amount
 		if current_shield <= 0:
 			end_shield()
+		else:
+			update_health_ui()
 		return
 	current_health -= amount
 	health_hits_since_shield += 1
@@ -385,17 +387,25 @@ func update_health_ui() -> void:
 	if shield_active and max_health > 0:
 		var shield_ratio: float = float(current_shield) / float(max_health)
 		shield_width = minf(bar_width * shield_ratio, remaining_width)
-	hp_fill.position = Vector2.ZERO
+	hp_fill.position = bar_background.position
 	hp_fill.size = Vector2(hp_width, bar_background.size.y)
-	shield_fill.position = Vector2(hp_width, 0)
+	shield_fill.position = Vector2(
+		bar_background.position.x + hp_width,
+		bar_background.position.y
+	)
 	shield_fill.size = Vector2(shield_width, bar_background.size.y)
 	health_text.text = str(current_health) + "/" + str(max_health)
 
 func setup_health_ui() -> void:
-	$HUD/HealthBar/BarBackground.offset_left = 2
-	$HUD/HealthBar/BarBackground.offset_top = 2
-	$HUD/HealthBar/BarBackground.offset_right = -2
-	$HUD/HealthBar/BarBackground.offset_bottom = -2
+	$HUD/HealthBar/Border.offset_left = -3.0
+	$HUD/HealthBar/Border.offset_top = -3.0
+	$HUD/HealthBar/Border.offset_right = 3.0
+	$HUD/HealthBar/Border.offset_bottom = 3.0
+	bar_background.offset_left = 2.0
+	bar_background.offset_top = 2.0
+	bar_background.offset_right = 258.0
+	bar_background.offset_bottom = 26.0
+	bar_background.color = Color(0, 0, 0, 0.55)
 	health_bar.anchor_left = 0.0
 	health_bar.anchor_right = 0.0
 	health_bar.anchor_top = 1.0
