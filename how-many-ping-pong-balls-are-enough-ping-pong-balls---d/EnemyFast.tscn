@@ -96,7 +96,7 @@ animations = [{
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_4ffog"]
 size = Vector2(39, 27)
 
-[node name="EnemyFast" type="CharacterBody2D" unique_id=841333223]
+[node name="EnemyFast" type="CharacterBody2D" unique_id=841333223 groups=["enemies"]]
 scale = Vector2(3, 3)
 script = ExtResource("1_tiych")
 max_health = 5
@@ -106,7 +106,7 @@ hurt_animation_speed = 2.5
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=199048032]
 sprite_frames = SubResource("SpriteFrames_txj4k")
 animation = &"walk"
-frame_progress = 0.40176168
+frame_progress = 0.6266606
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1993794004]
 position = Vector2(1.5, 8.5)

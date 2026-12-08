@@ -29,6 +29,11 @@ var fire_timer: float = 0.0
 @export var reload_duration: float = 1.0
 @export var reload_spin_speed: float = 12.0
 var current_ammo: int = 5
+@onready var health_bar: Control = $HUD/HealthBar
+@onready var bar_background: ColorRect = $HUD/HealthBar/BarBackground
+@onready var hp_fill: ColorRect = $HUD/HealthBar/HPFill
+@onready var shield_fill: ColorRect = $HUD/HealthBar/ShieldFill
+@onready var health_text: Label = $HUD/HealthBar/HealthText
 var is_reloading: bool = false
 var reload_timer: float = 0.0
 @onready var gun_spin: Sprite2D = $GunPivot/GunSpin
@@ -36,10 +41,26 @@ var reload_timer: float = 0.0
 @export var enemy_fast_scene: PackedScene
 @export var enemy_fast_spawn_interval: float = 7.0
 var enemy_fast_spawn_timer: float = 4.0
+@export var max_health: int = 10
+@export var max_shield: int = 5
+@export var shield_duration: float = 5.0
+@export var hits_to_activate_shield: int = 2
+@export var shield_blast_radius: float = 150.0
+@export var shield_knockback: float = 450.0
+var current_health: int = 10
+var current_shield: int = 0
+var shield_active: bool = false
+var shield_timer: float = 0.0
+var health_hits_since_shield: int = 0
+var contacting_enemies: Dictionary = {}
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	if shield_active:
+		shield_timer -= delta
+		if shield_timer <= 0.0:
+			end_shield()
 	enemy_spawn_timer -= delta
 	if enemy_spawn_timer <= 0.0:
 		spawn_enemy()
@@ -80,6 +101,7 @@ func _physics_process(delta: float) -> void:
 		if dash_timer <= 0:
 			is_dashing = false
 			dash_particles.emitting = false
+			set_enemy_collisions(true)
 	else:
 		velocity = direction * speed
 		if direction.x < 0:
@@ -91,6 +113,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			sprite.play("idle")
 	move_and_slide()
+	process_enemy_contacts()
 
 func die() -> void:
 	if is_dead:
@@ -105,6 +128,7 @@ func _on_animated_sprite_2d_animation_finished() -> void:
 
 func start_dash(direction: Vector2) -> void:
 	is_dashing = true
+	set_enemy_collisions(false)
 	dash_particles.emitting = true
 	dash_timer = dash_duration
 	afterimage_timer = 0.0
@@ -244,7 +268,10 @@ func spawn_enemy() -> void:
 
 func _ready() -> void:
 	set_collision_mask_value(2, true)
-
+	current_health = max_health
+	current_shield = 0
+	setup_health_ui()
+	update_health_ui()
 
 func spawn_fast_enemy() -> void:
 	if enemy_fast_scene == null:
@@ -279,3 +306,104 @@ func spawn_fast_enemy() -> void:
 			)
 	enemy.global_position = spawn_position
 	enemy.target = self
+
+func set_enemy_collisions(enabled: bool) -> void:
+	set_collision_mask_value(2, enabled)
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("set_player_collision_enabled"):
+			enemy.set_player_collision_enabled(enabled)
+
+func take_player_damage(amount: int) -> void:
+	if is_dead:
+		return
+	if shield_active:
+		current_shield -= amount
+		if current_shield <= 0:
+			end_shield()
+		return
+	current_health -= amount
+	health_hits_since_shield += 1
+	if current_health <= 0:
+		current_health = 0
+		die()
+		return
+	if health_hits_since_shield >= hits_to_activate_shield:
+		activate_shield()
+	update_health_ui()
+
+func activate_shield() -> void:
+	shield_active = true
+	current_shield = max_shield
+	shield_timer = shield_duration
+	health_hits_since_shield = 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):
+			continue
+		var offset: Vector2 = enemy.global_position - global_position
+		if offset.length() <= shield_blast_radius:
+			var direction := Vector2.RIGHT
+			if offset.length_squared() > 0.0:
+				direction = offset.normalized()
+			if enemy.has_method("apply_knockback"):
+				enemy.apply_knockback(direction, shield_knockback)
+	update_health_ui()
+
+func end_shield() -> void:
+	shield_active = false
+	current_shield = 0
+	shield_timer = 0.0
+	update_health_ui()
+
+func process_enemy_contacts() -> void:
+	var current_contacts: Dictionary = {}
+	if is_dashing:
+		contacting_enemies.clear()
+		return
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):
+			continue
+		var distance: float = global_position.distance_to(
+			enemy.global_position
+		)
+		if distance <= 42.0:
+			var enemy_id: int = enemy.get_instance_id()
+			current_contacts[enemy_id] = true
+			if not contacting_enemies.has(enemy_id):
+				take_player_damage(1)
+	contacting_enemies = current_contacts
+
+func update_health_ui() -> void:
+	var bar_width: float = bar_background.size.x
+	var hp_ratio: float = clampf(
+		float(current_health) / float(max_health),
+		0.0,
+		1.0
+	)
+	var hp_width: float = bar_width * hp_ratio
+	var remaining_width: float = bar_width - hp_width
+	var shield_width: float = 0.0
+	if shield_active and max_health > 0:
+		var shield_ratio: float = float(current_shield) / float(max_health)
+		shield_width = minf(bar_width * shield_ratio, remaining_width)
+	hp_fill.position = Vector2.ZERO
+	hp_fill.size = Vector2(hp_width, bar_background.size.y)
+	shield_fill.position = Vector2(hp_width, 0)
+	shield_fill.size = Vector2(shield_width, bar_background.size.y)
+	health_text.text = str(current_health) + "/" + str(max_health)
+
+func setup_health_ui() -> void:
+	$HUD/HealthBar/BarBackground.offset_left = 2
+	$HUD/HealthBar/BarBackground.offset_top = 2
+	$HUD/HealthBar/BarBackground.offset_right = -2
+	$HUD/HealthBar/BarBackground.offset_bottom = -2
+	health_bar.anchor_left = 0.0
+	health_bar.anchor_right = 0.0
+	health_bar.anchor_top = 1.0
+	health_bar.anchor_bottom = 1.0
+	health_bar.offset_left = 25.0
+	health_bar.offset_right = 285.0
+	health_bar.offset_top = -65.0
+	health_bar.offset_bottom = -37.0
+	health_text.add_theme_color_override("font_shadow_color", Color.BLACK)
+	health_text.add_theme_constant_override("shadow_offset_x", 2)
+	health_text.add_theme_constant_override("shadow_offset_y", 2)

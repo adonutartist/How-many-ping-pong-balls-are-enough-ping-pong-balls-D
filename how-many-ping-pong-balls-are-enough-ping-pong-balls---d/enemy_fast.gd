@@ -12,6 +12,8 @@ var target: Node2D
 var hurt_timer: float = 0.0
 var enraged: bool = false
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@export var avoidance_radius: float = 75.0
+@export var avoidance_strength: float = 2.5
 
 func _ready() -> void:
 	health = max_health
@@ -37,6 +39,22 @@ func _physics_process(delta: float) -> void:
 		var distance := to_target.length()
 		if distance > stop_distance:
 			var direction := to_target.normalized()
+			var separation := Vector2.ZERO
+			for other in get_tree().get_nodes_in_group("enemies"):
+				if other == self or not is_instance_valid(other):
+					continue
+				var offset: Vector2 = global_position - other.global_position
+				var other_distance := offset.length()
+				if other_distance > 0.0 and other_distance < avoidance_radius:
+					var strength := (
+						(avoidance_radius - other_distance)
+						/ avoidance_radius
+					)
+					separation += offset.normalized() * strength
+			var avoidance := separation.limit_length(1.0)
+			direction = (
+				direction + avoidance * avoidance_strength
+			).normalized()
 			var current_speed := speed
 			if enraged:
 				current_speed *= hurt_speed_multiplier
@@ -45,7 +63,7 @@ func _physics_process(delta: float) -> void:
 				sprite.flip_h = direction.x < 0.0
 		else:
 			velocity = Vector2.ZERO
-	move_and_slide()
+		move_and_slide()
 
 func take_damage(amount: int, hit_position: Vector2) -> void:
 	health -= amount
@@ -58,3 +76,12 @@ func take_damage(amount: int, hit_position: Vector2) -> void:
 	sprite.play("hurt")
 	if health <= 0:
 		queue_free()
+
+func set_player_collision_enabled(enabled: bool) -> void:
+	set_collision_mask_value(1, enabled)
+
+func apply_knockback(direction: Vector2, strength: float) -> void:
+	velocity = direction * strength
+	hurt_timer = maxf(hurt_timer, 0.25)
+	sprite.speed_scale = 1.0
+	sprite.play("hurt")

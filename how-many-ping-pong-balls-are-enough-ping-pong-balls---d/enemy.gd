@@ -47,3 +47,11 @@ func take_damage(amount: int, hit_position: Vector2) -> void:
 	sprite.play("hurt")
 	if health <= 0:
 		queue_free()
+
+func set_player_collision_enabled(enabled: bool) -> void:
+	set_collision_mask_value(1, enabled)
+
+func apply_knockback(direction: Vector2, strength: float) -> void:
+	velocity = direction * strength
+	hurt_timer = maxf(hurt_timer, 0.25)
+	sprite.play("hurt")
