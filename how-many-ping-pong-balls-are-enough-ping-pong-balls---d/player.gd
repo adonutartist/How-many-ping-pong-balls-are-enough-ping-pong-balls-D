@@ -79,11 +79,13 @@ func _physics_process(delta: float) -> void:
 		$GunPivot/GunSpinShadow.global_position = gun_spin.global_position + Vector2(1.8, 3.6)
 		if reload_timer <= 0.0:
 			finish_reload()
-	else:
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not is_reloading:
 		fire_timer -= delta
 		if fire_timer <= 0.0:
 			shoot()
 			fire_timer = fire_interval
+	else:
+		fire_timer = 0.0
 	var direction := Input.get_vector(
 		"move_left",
 		"move_right",
