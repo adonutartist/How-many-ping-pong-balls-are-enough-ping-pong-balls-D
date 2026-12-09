@@ -518,7 +518,9 @@ func update_donut_ui() -> void:
 
 func open_level_up() -> void:
 	level_up_active = true
+	get_tree().paused = true
 	level_up_ui = Control.new()
+	level_up_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	level_up_ui.name = "LevelUpUI"
 	level_up_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	level_up_ui.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -535,17 +537,27 @@ func open_level_up() -> void:
 	gun_display.texture = gun_texture
 	gun_display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	gun_display.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	gun_display.custom_minimum_size = Vector2(112, 112)
-	gun_display.size = Vector2(112, 112)
+	gun_display.custom_minimum_size = Vector2(140, 140)
+	gun_display.size = Vector2(140, 140)
 	gun_display.position = Vector2(
-		get_viewport_rect().size.x / 2.0 - 56,
+		get_viewport_rect().size.x / 2.0 - 70,
 		55
 	)
 	gun_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gun_shadow := TextureRect.new()
+	gun_shadow.texture = gun_texture
+	gun_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gun_shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gun_shadow.size = gun_display.size
+	gun_shadow.position = gun_display.position + Vector2(2.5, 5)
+	gun_shadow.modulate = Color(0, 0, 0, 0.5882353)
+	gun_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gun_shadow.z_index = -1
+	level_up_ui.add_child(gun_shadow)
 	level_up_ui.add_child(gun_display)
 	upgrade_gun_area = Control.new()
 	upgrade_gun_area.position = gun_display.position - Vector2(15, 15)
-	upgrade_gun_area.size = Vector2(142, 142)
+	upgrade_gun_area.size = Vector2(170, 170)
 	upgrade_gun_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	level_up_ui.add_child(upgrade_gun_area)
 	upgrade_cards.clear()
@@ -569,6 +581,7 @@ func open_level_up() -> void:
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		var selected_pair: Dictionary = shuffled_card_pairs[i]
+		
 		var card_art := TextureRect.new()
 		card_art.texture = selected_pair["back"]
 		card_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -583,6 +596,20 @@ func open_level_up() -> void:
 		upgrade_cards.append(card)
 		upgrade_card_flipped.append(false)
 		card_original_positions.append(card.position)
+		var instruction_label := Label.new()
+		instruction_label.text = "Click on the cards to reveal them, then drag one to your gun to equip it.\nRemember: you can only choose one!"
+		instruction_label.position = Vector2(0, 455)
+		instruction_label.size = Vector2(viewport_width, 58)
+		instruction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		instruction_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		instruction_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		instruction_label.add_theme_color_override("font_color", Color.WHITE)
+		instruction_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+		instruction_label.add_theme_constant_override("shadow_offset_x", 2)
+		instruction_label.add_theme_constant_override("shadow_offset_y", 2)
+		instruction_label.add_theme_font_size_override("font_size", 18)
+		instruction_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		level_up_ui.add_child(instruction_label)
 
 func _on_upgrade_card_input(event: InputEvent, index: int) -> void:
 	if not level_up_active:
@@ -609,6 +636,7 @@ func flip_upgrade_card(index: int) -> void:
 	upgrade_card_flipped[index] = true
 	var card := upgrade_cards[index]
 	var card_art: TextureRect = card.get_meta("card_art")
+	var card_shadow: TextureRect = card.get_meta("card_shadow")
 	card_art.texture = card.get_meta("card_front")
 
 func finish_upgrade_card_drag(mouse_position: Vector2) -> void:
@@ -632,3 +660,4 @@ func choose_upgrade_card(index: int) -> void:
 	card_original_positions.clear()
 	dragged_upgrade_card = null
 	upgrade_gun_area = null
+	get_tree().paused = false

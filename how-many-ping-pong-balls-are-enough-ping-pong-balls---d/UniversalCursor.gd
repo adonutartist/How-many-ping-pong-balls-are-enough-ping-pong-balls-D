@@ -4,6 +4,7 @@ var pressed_cursor: Texture2D = preload("res://clickvariant.png")
 var cursor_sprite: Sprite2D
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 100
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 	cursor_sprite = Sprite2D.new()
