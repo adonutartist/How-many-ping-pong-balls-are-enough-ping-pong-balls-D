@@ -11,6 +11,7 @@ var is_dashing: bool = false
 var enemy_spawn_timer: float = 2.0
 @onready var player_shadow: AnimatedSprite2D = $AnimatedSprite2D/PlayerShadow
 var dash_timer: float = 0.0
+var card_flip_animating: Array[bool] = []
 var donuts_collected: int = 0
 var next_upgrade_cost: int = 1
 var donut_text: Label
@@ -562,6 +563,7 @@ func open_level_up() -> void:
 	level_up_ui.add_child(upgrade_gun_area)
 	upgrade_cards.clear()
 	upgrade_card_flipped.clear()
+	card_flip_animating.clear()
 	card_original_positions.clear()
 	var viewport_width := get_viewport_rect().size.x
 	var card_size := Vector2(130, 180)
@@ -595,7 +597,9 @@ func open_level_up() -> void:
 		level_up_ui.add_child(card)
 		upgrade_cards.append(card)
 		upgrade_card_flipped.append(false)
+		card_flip_animating.append(false)
 		card_original_positions.append(card.position)
+		card.pivot_offset = card.size / 2.0
 		var instruction_label := Label.new()
 		instruction_label.text = "Click on the cards to reveal them, then drag one to your gun to equip it.\nRemember: you can only choose one!"
 		instruction_label.position = Vector2(0, 455)
@@ -612,7 +616,7 @@ func open_level_up() -> void:
 		level_up_ui.add_child(instruction_label)
 
 func _on_upgrade_card_input(event: InputEvent, index: int) -> void:
-	if not level_up_active:
+	if not level_up_active or card_flip_animating[index]:
 		return
 	if event is InputEventMouseButton:
 		if event.button_index != MOUSE_BUTTON_LEFT:
@@ -633,11 +637,33 @@ func _on_upgrade_card_input(event: InputEvent, index: int) -> void:
 			dragged_upgrade_card.global_position = event.global_position + drag_offset
 
 func flip_upgrade_card(index: int) -> void:
+	if card_flip_animating[index]:
+		return
+	card_flip_animating[index] = true
 	upgrade_card_flipped[index] = true
 	var card := upgrade_cards[index]
 	var card_art: TextureRect = card.get_meta("card_art")
 	var card_shadow: TextureRect = card.get_meta("card_shadow")
-	card_art.texture = card.get_meta("card_front")
+	var tween := level_up_ui.create_tween()
+	tween.set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(
+		card,
+		"scale:x",
+		0.04,
+		0.18
+	).set_ease(Tween.EASE_IN)
+	tween.tween_callback(func():
+		card_art.texture = card.get_meta("card_front")
+	)
+	tween.tween_property(
+		card,
+		"scale:x",
+		1.0,
+		0.18
+	).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func():
+		card_flip_animating[index] = false
+	)
 
 func finish_upgrade_card_drag(mouse_position: Vector2) -> void:
 	var card := dragged_upgrade_card
