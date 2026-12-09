@@ -12,7 +12,7 @@ var enemy_spawn_timer: float = 2.0
 @onready var player_shadow: AnimatedSprite2D = $AnimatedSprite2D/PlayerShadow
 var dash_timer: float = 0.0
 var donuts_collected: int = 0
-var next_upgrade_cost: int = 30
+var next_upgrade_cost: int = 1
 var donut_text: Label
 var afterimage_timer: float = 0.0
 var dash_direction: Vector2 = Vector2.RIGHT
@@ -57,9 +57,42 @@ var shield_active: bool = false
 var shield_timer: float = 0.0
 var health_hits_since_shield: int = 0
 var contacting_enemies: Dictionary = {}
+var level_up_active: bool = false
+var level_up_ui: Control
+var upgrade_gun_area: Control
+var upgrade_cards: Array[Panel] = []
+var upgrade_card_flipped: Array[bool] = []
+var dragged_upgrade_card: Panel
+var dragged_card_index: int = -1
+var drag_offset: Vector2 = Vector2.ZERO
+var card_original_positions: Array[Vector2] = []
+var card_pairs: Array[Dictionary] = [
+	{
+		"front": preload("res://CrushlingCardFront.png"),
+		"back": preload("res://CrushlingCardBack.png")
+	},
+	{
+		"front": preload("res://EpicCard.png"),
+		"back": preload("res://EpicCard.png")
+	},
+	{
+		"front": preload("res://LockedCard.png"),
+		"back": preload("res://LockedCardBack.png")
+	},
+	{
+		"front": preload("res://NutCard.png"),
+		"back": preload("res://NutCardBack.png")
+	},
+	{
+		"front": preload("res://PerkCard.png"),
+		"back": preload("res://PerkCardBack.png")
+	}
+]
+var epic_front := AtlasTexture.new()
+var epic_back := AtlasTexture.new()
 
 func _physics_process(delta: float) -> void:
-	if is_dead:
+	if is_dead or level_up_active:
 		return
 	if shield_active:
 		shield_timer -= delta
@@ -277,6 +310,12 @@ func spawn_enemy() -> void:
 	enemy.target = self
 
 func _ready() -> void:
+	epic_front.atlas = preload("res://EpicCard.png")
+	epic_front.region = Rect2(52, 0, 52, 68)
+	epic_back.atlas = preload("res://EpicCard.png")
+	epic_back.region = Rect2(0, 0, 52, 68)
+	card_pairs[1]["front"] = epic_front
+	card_pairs[1]["back"] = epic_back
 	set_collision_mask_value(2, true)
 	current_health = max_health
 	current_shield = 0
@@ -463,10 +502,133 @@ func _on_shield_animation_finished() -> void:
 		shield_sprite.frame = shield_sprite.sprite_frames.get_frame_count("shield") - 1
 
 func collect_donut() -> void:
+	if level_up_active:
+		return
 	donuts_collected += 1
 	if donuts_collected >= next_upgrade_cost:
-		next_upgrade_cost += 10
+		donuts_collected = 0
+		next_upgrade_cost += 1
+		update_donut_ui()
+		open_level_up()
+		return
 	update_donut_ui()
 
 func update_donut_ui() -> void:
 	donut_text.text = str(donuts_collected) + "/" + str(next_upgrade_cost)
+
+func open_level_up() -> void:
+	level_up_active = true
+	level_up_ui = Control.new()
+	level_up_ui.name = "LevelUpUI"
+	level_up_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	level_up_ui.mouse_filter = Control.MOUSE_FILTER_STOP
+	$HUD.add_child(level_up_ui)
+	var darkness := ColorRect.new()
+	darkness.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	darkness.color = Color(0, 0, 0, 0.8)
+	darkness.mouse_filter = Control.MOUSE_FILTER_STOP
+	level_up_ui.add_child(darkness)
+	var gun_texture := AtlasTexture.new()
+	gun_texture.atlas = load("res://GunsUI.png")
+	gun_texture.region = Rect2(0, 32, 32, 32)
+	var gun_display := TextureRect.new()
+	gun_display.texture = gun_texture
+	gun_display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gun_display.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gun_display.custom_minimum_size = Vector2(112, 112)
+	gun_display.size = Vector2(112, 112)
+	gun_display.position = Vector2(
+		get_viewport_rect().size.x / 2.0 - 56,
+		55
+	)
+	gun_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	level_up_ui.add_child(gun_display)
+	upgrade_gun_area = Control.new()
+	upgrade_gun_area.position = gun_display.position - Vector2(15, 15)
+	upgrade_gun_area.size = Vector2(142, 142)
+	upgrade_gun_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	level_up_ui.add_child(upgrade_gun_area)
+	upgrade_cards.clear()
+	upgrade_card_flipped.clear()
+	card_original_positions.clear()
+	var viewport_width := get_viewport_rect().size.x
+	var card_size := Vector2(130, 180)
+	var card_gap := 35.0
+	var total_width := card_size.x * 3.0 + card_gap * 2.0
+	var start_x := (viewport_width - total_width) / 2.0
+	var shuffled_card_pairs := card_pairs.duplicate()
+	shuffled_card_pairs.shuffle()
+	for i in range(3):
+		var card := Panel.new()
+		card.name = "UpgradeCard" + str(i + 1)
+		card.size = card_size
+		card.position = Vector2(
+			start_x + i * (card_size.x + card_gap),
+			260
+		)
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var selected_pair: Dictionary = shuffled_card_pairs[i]
+		var card_art := TextureRect.new()
+		card_art.texture = selected_pair["back"]
+		card_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		card_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		card_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		card_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(card_art)
+		card.set_meta("card_art", card_art)
+		card.set_meta("card_front", selected_pair["front"])
+		card.gui_input.connect(_on_upgrade_card_input.bind(i))
+		level_up_ui.add_child(card)
+		upgrade_cards.append(card)
+		upgrade_card_flipped.append(false)
+		card_original_positions.append(card.position)
+
+func _on_upgrade_card_input(event: InputEvent, index: int) -> void:
+	if not level_up_active:
+		return
+	if event is InputEventMouseButton:
+		if event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if event.pressed:
+			if not upgrade_card_flipped[index]:
+				flip_upgrade_card(index)
+			else:
+				dragged_upgrade_card = upgrade_cards[index]
+				dragged_card_index = index
+				drag_offset = dragged_upgrade_card.global_position - event.global_position
+				dragged_upgrade_card.z_index = 10
+		else:
+			if dragged_upgrade_card != null:
+				finish_upgrade_card_drag(event.global_position)
+	elif event is InputEventMouseMotion:
+		if dragged_upgrade_card != null:
+			dragged_upgrade_card.global_position = event.global_position + drag_offset
+
+func flip_upgrade_card(index: int) -> void:
+	upgrade_card_flipped[index] = true
+	var card := upgrade_cards[index]
+	var card_art: TextureRect = card.get_meta("card_art")
+	card_art.texture = card.get_meta("card_front")
+
+func finish_upgrade_card_drag(mouse_position: Vector2) -> void:
+	var card := dragged_upgrade_card
+	var index := dragged_card_index
+	dragged_upgrade_card = null
+	dragged_card_index = -1
+	card.z_index = 0
+	if upgrade_gun_area.get_global_rect().has_point(mouse_position):
+		choose_upgrade_card(index)
+	else:
+		card.position = card_original_positions[index]
+
+func choose_upgrade_card(index: int) -> void:
+	print("Selected upgrade card: ", index + 1)
+	level_up_active = false
+	level_up_ui.queue_free()
+	level_up_ui = null
+	upgrade_cards.clear()
+	upgrade_card_flipped.clear()
+	card_original_positions.clear()
+	dragged_upgrade_card = null
+	upgrade_gun_area = null
