@@ -11,6 +11,9 @@ var is_dashing: bool = false
 var enemy_spawn_timer: float = 2.0
 @onready var player_shadow: AnimatedSprite2D = $AnimatedSprite2D/PlayerShadow
 var dash_timer: float = 0.0
+var donuts_collected: int = 0
+var next_upgrade_cost: int = 30
+var donut_text: Label
 var afterimage_timer: float = 0.0
 var dash_direction: Vector2 = Vector2.RIGHT
 var dash_animation: String = "idle"
@@ -438,8 +441,32 @@ func setup_health_ui() -> void:
 	health_text.add_theme_color_override("font_shadow_color", Color.BLACK)
 	health_text.add_theme_constant_override("shadow_offset_x", 2)
 	health_text.add_theme_constant_override("shadow_offset_y", 2)
+	donut_text = Label.new()
+	$HUD.add_child(donut_text)
+	donut_text.anchor_left = 1.0
+	donut_text.anchor_right = 1.0
+	donut_text.anchor_top = 1.0
+	donut_text.anchor_bottom = 1.0
+	donut_text.offset_left = -285.0
+	donut_text.offset_right = -25.0
+	donut_text.offset_top = -65.0
+	donut_text.offset_bottom = -37.0
+	donut_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	donut_text.add_theme_color_override("font_shadow_color", Color.BLACK)
+	donut_text.add_theme_constant_override("shadow_offset_x", 2)
+	donut_text.add_theme_constant_override("shadow_offset_y", 2)
+	update_donut_ui()
 
 func _on_shield_animation_finished() -> void:
 	if shield_sprite.animation == "shield" and shield_active:
 		shield_sprite.pause()
 		shield_sprite.frame = shield_sprite.sprite_frames.get_frame_count("shield") - 1
+
+func collect_donut() -> void:
+	donuts_collected += 1
+	if donuts_collected >= next_upgrade_cost:
+		next_upgrade_cost += 10
+	update_donut_ui()
+
+func update_donut_ui() -> void:
+	donut_text.text = str(donuts_collected) + "/" + str(next_upgrade_cost)

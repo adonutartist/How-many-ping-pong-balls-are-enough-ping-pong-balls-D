@@ -65,7 +65,6 @@ height = 41.0
 [node name="Enemy" type="CharacterBody2D" unique_id=1056767787 groups=["enemies"]]
 scale = Vector2(1.6, 1.6)
 script = ExtResource("1_s7bn3")
-max_health = 8
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2079460275]
 sprite_frames = SubResource("SpriteFrames_txj4k")

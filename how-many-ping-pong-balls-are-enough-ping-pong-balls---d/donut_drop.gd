@@ -13,4 +13,5 @@ func _process(_delta: float) -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.get_script() == preload("res://player.gd"):
+		body.collect_donut()
 		queue_free()
