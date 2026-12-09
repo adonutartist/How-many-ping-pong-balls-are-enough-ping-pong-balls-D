@@ -18,6 +18,7 @@ var enraged: bool = false
 var shield_knockback_active: bool = false
 var shield_saved_player_mask: bool = true
 var shield_saved_enemy_mask: bool = true
+const DONUT_DROP_SCENE = preload("res://DonutDrop.tscn")
 
 func _ready() -> void:
 	health = max_health
@@ -83,6 +84,11 @@ func take_damage(amount: int, hit_position: Vector2) -> void:
 	sprite.speed_scale = 1.0
 	sprite.play("hurt")
 	if health <= 0:
+		var death_position := global_position
+		var drop_parent := get_parent()
+		var donut = DONUT_DROP_SCENE.instantiate()
+		drop_parent.add_child(donut)
+		donut.global_position = death_position
 		queue_free()
 
 func set_player_collision_enabled(enabled: bool) -> void:

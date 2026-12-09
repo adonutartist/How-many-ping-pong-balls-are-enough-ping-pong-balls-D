@@ -1,0 +1,78 @@
+[gd_scene format=3 uid="uid://bulywelg8aquh"]
+
+[ext_resource type="Script" uid="uid://btdwwn38y30l5" path="res://donut_drop.gd" id="1_eunde"]
+[ext_resource type="Texture2D" uid="uid://tt37hew5lxbt" path="res://donut.png" id="2_3t85e"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f7if1"]
+atlas = ExtResource("2_3t85e")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_padm7"]
+atlas = ExtResource("2_3t85e")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bhm1g"]
+atlas = ExtResource("2_3t85e")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sidkl"]
+atlas = ExtResource("2_3t85e")
+region = Rect2(0, 16, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vr8cv"]
+atlas = ExtResource("2_3t85e")
+region = Rect2(16, 16, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v5mj5"]
+atlas = ExtResource("2_3t85e")
+region = Rect2(32, 16, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_txj4k"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f7if1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_padm7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bhm1g")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sidkl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vr8cv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v5mj5")
+}],
+"loop": 1,
+"name": &"spin",
+"speed": 7.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_4ffog"]
+radius = 11.0
+
+[node name="DonutDrop" type="Area2D" unique_id=432868408]
+scale = Vector2(2, 2)
+collision_layer = 0
+script = ExtResource("1_eunde")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=186345466]
+sprite_frames = SubResource("SpriteFrames_txj4k")
+animation = &"spin"
+
+[node name="Shadow" type="AnimatedSprite2D" parent="AnimatedSprite2D" unique_id=189975411]
+modulate = Color(0, 0, 0, 0.5882353)
+show_behind_parent = true
+position = Vector2(1, 2)
+sprite_frames = SubResource("SpriteFrames_txj4k")
+animation = &"spin"
+frame = 1
+frame_progress = 0.5511896
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=921546335]
+shape = SubResource("CircleShape2D_4ffog")

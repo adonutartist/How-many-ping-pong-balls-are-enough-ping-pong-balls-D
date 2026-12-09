@@ -11,6 +11,7 @@ var hurt_timer: float = 0.0
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var shadow: AnimatedSprite2D = $AnimatedSprite2D/Shadow
 var shield_knockback_active: bool = false
+const DONUT_DROP_SCENE = preload("res://DonutDrop.tscn")
 
 func _ready() -> void:
 	health = max_health
@@ -52,6 +53,11 @@ func take_damage(amount: int, hit_position: Vector2) -> void:
 	hurt_timer = hurt_duration
 	sprite.play("hurt")
 	if health <= 0:
+		var death_position := global_position
+		var drop_parent := get_parent()
+		var donut = DONUT_DROP_SCENE.instantiate()
+		drop_parent.add_child(donut)
+		donut.global_position = death_position
 		queue_free()
 
 func set_player_collision_enabled(enabled: bool) -> void:
