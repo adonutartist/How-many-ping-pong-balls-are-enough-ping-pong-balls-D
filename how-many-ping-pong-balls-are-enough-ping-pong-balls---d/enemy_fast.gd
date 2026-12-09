@@ -15,6 +15,9 @@ var enraged: bool = false
 @onready var shadow: AnimatedSprite2D = $AnimatedSprite2D/Shadow
 @export var avoidance_radius: float = 75.0
 @export var avoidance_strength: float = 2.5
+var shield_knockback_active: bool = false
+var shield_saved_player_mask: bool = true
+var shield_saved_enemy_mask: bool = true
 
 func _ready() -> void:
 	health = max_health
@@ -35,6 +38,10 @@ func _physics_process(delta: float) -> void:
 			enraged = true
 			sprite.speed_scale = hurt_animation_speed
 			sprite.play("walk")
+			if shield_knockback_active:
+				shield_knockback_active = false
+				set_collision_mask_value(1, shield_saved_player_mask)
+				set_collision_mask_value(2, shield_saved_enemy_mask)
 	else:
 		var to_target := target.global_position - global_position
 		var distance := to_target.length()
@@ -64,7 +71,7 @@ func _physics_process(delta: float) -> void:
 				sprite.flip_h = direction.x < 0.0
 		else:
 			velocity = Vector2.ZERO
-		move_and_slide()
+	move_and_slide()
 
 func take_damage(amount: int, hit_position: Vector2) -> void:
 	health -= amount
@@ -79,11 +86,19 @@ func take_damage(amount: int, hit_position: Vector2) -> void:
 		queue_free()
 
 func set_player_collision_enabled(enabled: bool) -> void:
-	set_collision_mask_value(1, enabled)
+	if shield_knockback_active:
+		shield_saved_player_mask = enabled
+	else:
+		set_collision_mask_value(1, enabled)
 
 func apply_knockback(direction: Vector2, strength: float) -> void:
+	shield_saved_player_mask = get_collision_mask_value(1)
+	shield_saved_enemy_mask = get_collision_mask_value(2)
+	shield_knockback_active = true
+	set_collision_mask_value(1, false)
+	set_collision_mask_value(2, false)
 	velocity = direction * strength
-	hurt_timer = maxf(hurt_timer, 0.25)
+	hurt_timer = maxf(hurt_timer, 0.5)
 	sprite.speed_scale = 1.0
 	sprite.play("hurt")
 
