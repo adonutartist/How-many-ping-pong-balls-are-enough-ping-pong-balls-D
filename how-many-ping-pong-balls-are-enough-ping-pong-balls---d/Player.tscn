@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" uid="uid://b00ku7a0i34i0" path="res://GunSpin.png" id="5_cxr5p"]
 [ext_resource type="Texture2D" uid="uid://dqrnbah77pqif" path="res://dashCloud.png" id="6_dtqjt"]
 [ext_resource type="Texture2D" uid="uid://dqce4cv5xl3ob" path="res://FuzzPatches.png" id="6_tdg3f"]
+[ext_resource type="Texture2D" uid="uid://b8twep0l5wq3c" path="res://Shield.png" id="10_hp6x6"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_kne1u"]
 atlas = ExtResource("2_kpjcp")
@@ -170,11 +171,55 @@ size = Vector2(4139.25, 10.75)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_d22tc"]
 size = Vector2(10, 2482.75)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_jatw7"]
+atlas = ExtResource("10_hp6x6")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rv870"]
+atlas = ExtResource("10_hp6x6")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_efikj"]
+atlas = ExtResource("10_hp6x6")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_itxgx"]
+atlas = ExtResource("10_hp6x6")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cgsek"]
+atlas = ExtResource("10_hp6x6")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_txj4k"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jatw7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rv870")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_efikj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_itxgx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cgsek")
+}],
+"loop": 0,
+"name": &"shield",
+"speed": 7.0
+}]
+
 [node name="Player" type="CharacterBody2D" unique_id=889236791]
 script = ExtResource("1_xhfnw")
 enemy_scene = ExtResource("2_5ncpa")
 ping_pong_ball_scene = ExtResource("2_e80uo")
 enemy_fast_scene = ExtResource("4_wi0c6")
+shield_knockback = 800.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=416368618]
 scale = Vector2(3, 3)
@@ -309,3 +354,12 @@ offset_bottom = 28.0
 text = "10/10"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="ShieldEffect" type="AnimatedSprite2D" parent="." unique_id=1400344578]
+visible = false
+z_index = -1
+scale = Vector2(5, 5)
+sprite_frames = SubResource("SpriteFrames_txj4k")
+animation = &"shield"
+frame = 4
+frame_progress = 1.0

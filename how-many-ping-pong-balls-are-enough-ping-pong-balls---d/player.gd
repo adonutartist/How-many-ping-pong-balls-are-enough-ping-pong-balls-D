@@ -20,6 +20,7 @@ var dash_animation: String = "idle"
 @onready var gun_pivot: Node2D = $GunPivot
 @onready var gun: Sprite2D = $GunPivot/Gun
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var shield_sprite: AnimatedSprite2D = $ShieldEffect
 var is_dead: bool = false
 @export var fire_interval: float = 0.2
 @export var ping_pong_ball_scene: PackedScene
@@ -120,6 +121,10 @@ func die() -> void:
 		return
 	is_dead = true
 	velocity = Vector2.ZERO
+	gun.visible = false
+	gun_spin.visible = false
+	$GunPivot/GunShadow.visible = false
+	$GunPivot/GunSpinShadow.visible = false
 	sprite.play("death")
 
 func _on_animated_sprite_2d_animation_finished() -> void:
@@ -272,6 +277,7 @@ func _ready() -> void:
 	current_shield = 0
 	setup_health_ui()
 	update_health_ui()
+	shield_sprite.animation_finished.connect(_on_shield_animation_finished)
 
 func spawn_fast_enemy() -> void:
 	if enemy_fast_scene == null:
@@ -327,6 +333,7 @@ func take_player_damage(amount: int) -> void:
 	health_hits_since_shield += 1
 	if current_health <= 0:
 		current_health = 0
+		update_health_ui()
 		die()
 		return
 	if health_hits_since_shield >= hits_to_activate_shield:
@@ -338,6 +345,9 @@ func activate_shield() -> void:
 	current_shield = max_shield
 	shield_timer = shield_duration
 	health_hits_since_shield = 0
+	shield_sprite.visible = true
+	shield_sprite.modulate.a = 1.0
+	shield_sprite.play("shield")
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy):
 			continue
@@ -351,10 +361,19 @@ func activate_shield() -> void:
 	update_health_ui()
 
 func end_shield() -> void:
+	if not shield_active:
+		return
 	shield_active = false
 	current_shield = 0
 	shield_timer = 0.0
 	update_health_ui()
+	blink_shield()
+
+func blink_shield() -> void:
+	for i in range(6):
+		shield_sprite.visible = not shield_sprite.visible
+		await get_tree().create_timer(0.12).timeout
+	shield_sprite.visible = false
 
 func process_enemy_contacts() -> void:
 	var current_contacts: Dictionary = {}
@@ -417,3 +436,8 @@ func setup_health_ui() -> void:
 	health_text.add_theme_color_override("font_shadow_color", Color.BLACK)
 	health_text.add_theme_constant_override("shadow_offset_x", 2)
 	health_text.add_theme_constant_override("shadow_offset_y", 2)
+
+func _on_shield_animation_finished() -> void:
+	if shield_sprite.animation == "shield" and shield_active:
+		shield_sprite.pause()
+		shield_sprite.frame = shield_sprite.sprite_frames.get_frame_count("shield") - 1
