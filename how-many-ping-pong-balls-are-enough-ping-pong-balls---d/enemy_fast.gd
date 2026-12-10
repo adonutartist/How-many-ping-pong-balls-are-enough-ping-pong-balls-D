@@ -89,6 +89,8 @@ func take_damage(amount: int, hit_position: Vector2) -> void:
 		var donut = DONUT_DROP_SCENE.instantiate()
 		drop_parent.add_child(donut)
 		donut.global_position = death_position
+		if is_instance_valid(target) and target.has_method("spawn_split_balls"):
+			target.spawn_split_balls(death_position)
 		queue_free()
 
 func set_player_collision_enabled(enabled: bool) -> void:

@@ -277,6 +277,21 @@ func shoot() -> void:
 	if current_ammo <= 0:
 		start_reload()
 
+func spawn_split_balls(death_position: Vector2) -> void:
+	var tier: int = upgrade_tiers.get("split_enemy", 0)
+	if tier <= 0 or ping_pong_ball_scene == null:
+		return
+	var ball_count: int = tier * 2
+	var angle_offset := randf_range(0.0, TAU)
+	for i in range(ball_count):
+		var angle := angle_offset + TAU * float(i) / float(ball_count)
+		var direction := Vector2.RIGHT.rotated(angle)
+		var ball = ping_pong_ball_scene.instantiate()
+		get_parent().add_child(ball)
+		ball.global_position = death_position + direction * 30.0
+		ball.configure_upgrades(upgrade_tiers)
+		ball.set_direction(direction)
+
 func start_reload() -> void:
 	$GunPivot/GunShadow.visible = false
 	$GunPivot/GunSpinShadow.visible = true
