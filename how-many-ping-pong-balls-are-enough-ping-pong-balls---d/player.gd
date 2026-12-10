@@ -91,6 +91,31 @@ var card_pairs: Array[Dictionary] = [
 ]
 var epic_front := AtlasTexture.new()
 var epic_back := AtlasTexture.new()
+var upgrade_tiers: Dictionary = {}
+var upgrade_definitions: Array[Dictionary] = [
+	{"id": "max_health", "name": "Tougher Player", "description": "+2 maximum HP", "max_tier": 5},
+	{"id": "max_ammo", "name": "Bigger Ammo Pouch", "description": "+1 maximum ammo", "max_tier": 5},
+	{"id": "reload_speed", "name": "Quick Reload", "description": "10% faster reload", "max_tier": 5},
+	{"id": "fire_rate", "name": "Rapid Fire", "description": "8% faster shooting", "max_tier": 5},
+	{"id": "enemy_bounce", "name": "Enemy Ricochet", "description": "Balls bounce off enemies", "max_tier": 1},
+	{"id": "wall_bounce", "name": "Wall Ricochet", "description": "Balls bounce off arena walls", "max_tier": 1},
+	{"id": "extra_bounces", "name": "Extra Bounces", "description": "+2 ball bounces", "max_tier": 5},
+	{"id": "growing_ball", "name": "Growing Ball", "description": "Balls grow after each bounce", "max_tier": 5},
+	{"id": "split_enemy", "name": "Enemy Split", "description": "Defeated enemies release extra balls", "max_tier": 5},
+	{"id": "heavy_ball", "name": "Heavy Ball", "description": "+1 ball damage", "max_tier": 5},
+	{"id": "ball_speed", "name": "Speed Demon", "description": "+15% ball speed", "max_tier": 5}
+]
+
+func get_available_upgrades() -> Array[Dictionary]:
+	var available: Array[Dictionary] = []
+	for upgrade in upgrade_definitions:
+		var tier: int = upgrade_tiers.get(upgrade["id"], 0)
+		if tier < upgrade["max_tier"]:
+			var offer := upgrade.duplicate()
+			offer["current_tier"] = tier
+			offer["next_tier"] = tier + 1
+			available.append(offer)
+	return available
 
 func _physics_process(delta: float) -> void:
 	if is_dead or level_up_active:
@@ -241,6 +266,7 @@ func shoot() -> void:
 		start_reload()
 		return
 	var ball = ping_pong_ball_scene.instantiate()
+	ball.configure_upgrades(upgrade_tiers)
 	get_parent().add_child(ball)
 	ball.global_position = muzzle.global_position
 	var shoot_direction := Vector2.RIGHT.rotated(
@@ -311,6 +337,7 @@ func spawn_enemy() -> void:
 	enemy.target = self
 
 func _ready() -> void:
+	add_to_group("player")
 	epic_front.atlas = preload("res://EpicCard.png")
 	epic_front.region = Rect2(52, 0, 52, 68)
 	epic_back.atlas = preload("res://EpicCard.png")
@@ -572,6 +599,8 @@ func open_level_up() -> void:
 	var start_x := (viewport_width - total_width) / 2.0
 	var shuffled_card_pairs := card_pairs.duplicate()
 	shuffled_card_pairs.shuffle()
+	var shuffled_upgrades := get_available_upgrades()
+	shuffled_upgrades.shuffle()
 	for i in range(3):
 		var card := Panel.new()
 		card.name = "UpgradeCard" + str(i + 1)
@@ -583,7 +612,8 @@ func open_level_up() -> void:
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		var selected_pair: Dictionary = shuffled_card_pairs[i]
-		
+		var selected_upgrade: Dictionary = shuffled_upgrades[i]
+		card.set_meta("upgrade_data", selected_upgrade)
 		var card_art := TextureRect.new()
 		card_art.texture = selected_pair["back"]
 		card_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -593,6 +623,35 @@ func open_level_up() -> void:
 		card.add_child(card_art)
 		card.set_meta("card_art", card_art)
 		card.set_meta("card_front", selected_pair["front"])
+		var upgrade_info := VBoxContainer.new()
+		upgrade_info.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		upgrade_info.offset_left = 9
+		upgrade_info.offset_top = 12
+		upgrade_info.offset_right = -9
+		upgrade_info.offset_bottom = -12
+		upgrade_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		upgrade_info.visible = false
+		var upgrade_name := Label.new()
+		upgrade_name.text = selected_upgrade["name"]
+		upgrade_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		upgrade_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		upgrade_name.add_theme_font_size_override("font_size", 15)
+		upgrade_info.add_child(upgrade_name)
+		var tier_label := Label.new()
+		tier_label.text = "TIER " + str(selected_upgrade["next_tier"])
+		tier_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tier_label.add_theme_font_size_override("font_size", 13)
+		upgrade_info.add_child(tier_label)
+		var description_label := Label.new()
+		description_label.text = selected_upgrade["description"]
+		description_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		description_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		description_label.add_theme_font_size_override("font_size", 12)
+		upgrade_info.add_child(description_label)
+		card.add_child(upgrade_info)
+		card.set_meta("upgrade_info", upgrade_info)
 		card.gui_input.connect(_on_upgrade_card_input.bind(i))
 		level_up_ui.add_child(card)
 		upgrade_cards.append(card)
@@ -654,6 +713,8 @@ func flip_upgrade_card(index: int) -> void:
 	).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func():
 		card_art.texture = card.get_meta("card_front")
+		var info: VBoxContainer = card.get_meta("upgrade_info")
+		info.visible = true
 	)
 	tween.tween_property(
 		card,
@@ -676,14 +737,34 @@ func finish_upgrade_card_drag(mouse_position: Vector2) -> void:
 	else:
 		card.position = card_original_positions[index]
 
+func apply_upgrade(upgrade: Dictionary) -> void:
+	var upgrade_id: String = upgrade["id"]
+	var tier: int = upgrade["next_tier"]
+	upgrade_tiers[upgrade_id] = tier
+	match upgrade_id:
+		"max_health":
+			max_health += 2
+			current_health += 2
+			update_health_ui()
+		"max_ammo":
+			max_ammo += 1
+			current_ammo += 1
+		"reload_speed":
+			reload_duration *= 0.9
+		"fire_rate":
+			fire_interval *= 0.92
+	print("Applied upgrade: ", upgrade["name"], " Tier ", tier)
+
 func choose_upgrade_card(index: int) -> void:
-	print("Selected upgrade card: ", index + 1)
+	var selected_upgrade: Dictionary = upgrade_cards[index].get_meta("upgrade_data")
+	apply_upgrade(selected_upgrade)
 	level_up_active = false
 	level_up_ui.queue_free()
 	level_up_ui = null
 	upgrade_cards.clear()
 	upgrade_card_flipped.clear()
 	card_original_positions.clear()
+	card_flip_animating.clear()
 	dragged_upgrade_card = null
 	upgrade_gun_area = null
 	get_tree().paused = false

@@ -54,7 +54,7 @@ animations = [{
 }]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_4ffog"]
-radius = 11.0
+radius = 28.442924
 
 [node name="DonutDrop" type="Area2D" unique_id=432868408]
 scale = Vector2(2, 2)
