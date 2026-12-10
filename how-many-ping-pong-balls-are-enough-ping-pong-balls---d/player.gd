@@ -5,6 +5,7 @@ extends CharacterBody2D
 @export var afterimage_interval: float = 0.05
 @export var afterimage_color: Color = Color(0.2, 0.9, 0.85, 0.65)
 var is_dashing: bool = false
+@export var level_up_effect_scene: PackedScene
 @export var enemy_scene: PackedScene
 @export var enemy_spawn_interval: float = 3.0
 @export var enemy_spawn_margin: float = 60.0
@@ -93,18 +94,18 @@ var epic_front := AtlasTexture.new()
 var epic_back := AtlasTexture.new()
 var upgrade_tiers: Dictionary = {}
 var upgrade_definitions: Array[Dictionary] = [
-	{"id": "max_health", "name": "Tougher Player", "description": "+2 maximum HP", "max_tier": 5},
-	{"id": "max_ammo", "name": "Bigger Ammo Pouch", "description": "+1 maximum ammo", "max_tier": 5},
-	{"id": "reload_speed", "name": "Quick Reload", "description": "10% faster reload", "max_tier": 5},
-	{"id": "fire_rate", "name": "Rapid Fire", "description": "8% faster shooting", "max_tier": 5},
+	{"id": "max_health", "name": "Tuff Player", "description": "+2 maximum HP", "max_tier": 5},
+	{"id": "max_ammo", "name": "Fat Magazine", "description": "+1 maximum ammo", "max_tier": 5},
+	{"id": "reload_speed", "name": "No Reloads", "description": "10% faster reload", "max_tier": 5},
+	{"id": "fire_rate", "name": "Rapid Fire", "description": "8% faster fire rate", "max_tier": 5},
 	{"id": "enemy_bounce", "name": "Enemy Ricochet", "description": "Balls bounce off enemies", "max_tier": 1},
 	{"id": "wall_bounce", "name": "Wall Ricochet", "description": "Balls bounce off arena walls", "max_tier": 1},
 	{"id": "extra_bounces", "name": "Extra Bounces", "description": "+2 ball bounces", "max_tier": 5},
-	{"id": "growing_ball", "name": "Growing Ball", "description": "Balls grow after each bounce", "max_tier": 5},
-	{"id": "split_enemy", "name": "Enemy Split", "description": "Defeated enemies release extra balls", "max_tier": 5},
-	{"id": "heavy_ball", "name": "Heavy Ball", "description": "+1 ball damage", "max_tier": 5},
-	{"id": "ball_speed", "name": "Speed Demon", "description": "+15% ball speed", "max_tier": 5},
-	{"id": "heat_seeking", "name": "Heat-Seeking Balls", "description": "Balls curve toward nearby enemies", "max_tier": 5}
+	{"id": "growing_ball", "name": "Fat Balls", "description": "Fatty balls after each bounce", "max_tier": 5},
+	{"id": "split_enemy", "name": "Ballplosion", "description": "Enemies explode into more balls", "max_tier": 5},
+	{"id": "heavy_ball", "name": "Spiky Ball", "description": "+1 ball damage", "max_tier": 5},
+	{"id": "ball_speed", "name": "Flash Balls", "description": "+15% ball speed", "max_tier": 5},
+	{"id": "heat_seeking", "name": "Homing Balls", "description": "Balls homes/curves toward nearby enemies", "max_tier": 5}
 ]
 
 func get_available_upgrades() -> Array[Dictionary]:
@@ -553,12 +554,13 @@ func collect_donut() -> void:
 		donuts_collected = 0
 		next_upgrade_cost += 1
 		update_donut_ui()
+		spawn_level_up_effect()
 		open_level_up()
 		return
 	update_donut_ui()
 
 func update_donut_ui() -> void:
-	donut_text.text = str(donuts_collected) + "/" + str(next_upgrade_cost)
+	donut_text.text = str(donuts_collected) + "/" + str(next_upgrade_cost) + " Donuts"
 
 func open_level_up() -> void:
 	level_up_active = true
@@ -641,9 +643,9 @@ func open_level_up() -> void:
 		card.set_meta("card_front", selected_pair["front"])
 		var upgrade_info := VBoxContainer.new()
 		upgrade_info.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		upgrade_info.offset_left = 18
-		upgrade_info.offset_top = 42
-		upgrade_info.offset_right = -18
+		upgrade_info.offset_left = 28
+		upgrade_info.offset_top = 50
+		upgrade_info.offset_right = -28
 		upgrade_info.offset_bottom = -12
 		upgrade_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		upgrade_info.visible = false
@@ -651,7 +653,7 @@ func open_level_up() -> void:
 		upgrade_name.text = selected_upgrade["name"]
 		upgrade_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		upgrade_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		upgrade_name.add_theme_font_size_override("font_size", 15)
+		upgrade_name.add_theme_font_size_override("font_size", 17)
 		upgrade_info.add_child(upgrade_name)
 		var tier_label := Label.new()
 		tier_label.text = "TIER " + str(selected_upgrade["next_tier"])
@@ -664,7 +666,7 @@ func open_level_up() -> void:
 		description_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		description_label.add_theme_font_size_override("font_size", 12)
+		description_label.add_theme_font_size_override("font_size", 16)
 		upgrade_info.add_child(description_label)
 		card.add_child(upgrade_info)
 		card.set_meta("upgrade_info", upgrade_info)
@@ -784,3 +786,11 @@ func choose_upgrade_card(index: int) -> void:
 	dragged_upgrade_card = null
 	upgrade_gun_area = null
 	get_tree().paused = false
+
+func spawn_level_up_effect() -> void:
+	if level_up_effect_scene == null:
+		return
+	var effect = level_up_effect_scene.instantiate()
+	effect.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().current_scene.add_child(effect)
+	effect.global_position = global_position
