@@ -5,7 +5,6 @@ extends CharacterBody2D
 @export var afterimage_interval: float = 0.05
 @export var afterimage_color: Color = Color(0.2, 0.9, 0.85, 0.65)
 var is_dashing: bool = false
-@export var level_up_effect_scene: PackedScene
 @export var enemy_scene: PackedScene
 @export var enemy_spawn_interval: float = 3.0
 @export var enemy_spawn_margin: float = 60.0
@@ -554,8 +553,9 @@ func collect_donut() -> void:
 		donuts_collected = 0
 		next_upgrade_cost += 1
 		update_donut_ui()
+		level_up_active = true
+		get_tree().paused = true
 		spawn_level_up_effect()
-		open_level_up()
 		return
 	update_donut_ui()
 
@@ -788,9 +788,63 @@ func choose_upgrade_card(index: int) -> void:
 	get_tree().paused = false
 
 func spawn_level_up_effect() -> void:
-	if level_up_effect_scene == null:
-		return
-	var effect = level_up_effect_scene.instantiate()
-	effect.process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().current_scene.add_child(effect)
-	effect.global_position = global_position
+	var screen_position := get_global_transform_with_canvas().origin
+	var layer := CanvasLayer.new()
+	layer.name = "LevelUpBeam"
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().current_scene.add_child(layer)
+	var beam := Node2D.new()
+	beam.position = Vector2(screen_position.x, 0)
+	beam.scale.y = 0.0
+	layer.add_child(beam)
+	var glow := Polygon2D.new()
+	glow.polygon = PackedVector2Array([
+		Vector2(-45, 0),
+		Vector2(45, 0),
+		Vector2(115, screen_position.y),
+		Vector2(-115, screen_position.y)
+	])
+	glow.color = Color(0.08, 0.35, 1.0, 0.24)
+	beam.add_child(glow)
+	var core := Polygon2D.new()
+	core.polygon = PackedVector2Array([
+		Vector2(-16, 0),
+		Vector2(16, 0),
+		Vector2(48, screen_position.y),
+		Vector2(-48, screen_position.y)
+	])
+	core.color = Color(0.35, 0.75, 1.0, 0.85)
+	beam.add_child(core)
+	var centre := Polygon2D.new()
+	centre.polygon = PackedVector2Array([
+		Vector2(-5, 0),
+		Vector2(5, 0),
+		Vector2(18, screen_position.y),
+		Vector2(-18, screen_position.y)
+	])
+	centre.color = Color(0.85, 0.95, 1.0, 0.9)
+	beam.add_child(centre)
+	var flash := ColorRect.new()
+	flash.color = Color(0.55, 0.85, 1.0, 0.0)
+	flash.size = Vector2(150, 12)
+	flash.position = screen_position - Vector2(75, 6)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(flash)
+	var tween := layer.create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(beam, "scale:y", 1.0, 0.65)
+	tween.set_trans(Tween.TRANS_CUBIC)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(
+		flash, "color:a", 0.9, 0.08
+	)
+	tween.tween_property(
+		flash, "color:a", 0.0, 0.3
+	)
+	tween.parallel().tween_property(
+		beam, "modulate:a", 0.0, 0.3
+	)
+	tween.tween_callback(func():
+		layer.queue_free()
+		open_level_up()
+	)

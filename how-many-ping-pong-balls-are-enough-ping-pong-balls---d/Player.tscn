@@ -1,7 +1,6 @@
 [gd_scene format=4 uid="uid://cbp8ahk75cc07"]
 
 [ext_resource type="Script" uid="uid://b6e0rj0757ovk" path="res://player.gd" id="1_xhfnw"]
-[ext_resource type="PackedScene" uid="uid://b1tnbr4kop5n8" path="res://LevelUpEffect.tscn" id="2_3tkgg"]
 [ext_resource type="PackedScene" uid="uid://xx7uoaf535fc" path="res://Enemy.tscn" id="2_5ncpa"]
 [ext_resource type="PackedScene" uid="uid://hs32i58o2sfp" path="res://PingPongBall.tscn" id="2_e80uo"]
 [ext_resource type="Texture2D" uid="uid://rdr1eheo1h1m" path="res://Player.png" id="2_kpjcp"]
@@ -217,7 +216,6 @@ animations = [{
 
 [node name="Player" type="CharacterBody2D" unique_id=889236791]
 script = ExtResource("1_xhfnw")
-level_up_effect_scene = ExtResource("2_3tkgg")
 enemy_scene = ExtResource("2_5ncpa")
 ping_pong_ball_scene = ExtResource("2_e80uo")
 enemy_fast_scene = ExtResource("4_wi0c6")
