@@ -24,6 +24,10 @@ UniversalCursor="*uid://cl6hg4hrsegie"
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[gui]
+
+theme/custom_font="uid://dlb20nl4rpxcl"
+
 [input]
 
 move_up={

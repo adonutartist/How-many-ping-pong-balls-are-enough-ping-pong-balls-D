@@ -103,7 +103,8 @@ var upgrade_definitions: Array[Dictionary] = [
 	{"id": "growing_ball", "name": "Growing Ball", "description": "Balls grow after each bounce", "max_tier": 5},
 	{"id": "split_enemy", "name": "Enemy Split", "description": "Defeated enemies release extra balls", "max_tier": 5},
 	{"id": "heavy_ball", "name": "Heavy Ball", "description": "+1 ball damage", "max_tier": 5},
-	{"id": "ball_speed", "name": "Speed Demon", "description": "+15% ball speed", "max_tier": 5}
+	{"id": "ball_speed", "name": "Speed Demon", "description": "+15% ball speed", "max_tier": 5},
+	{"id": "heat_seeking", "name": "Heat-Seeking Balls", "description": "Balls curve toward nearby enemies", "max_tier": 5}
 ]
 
 func get_available_upgrades() -> Array[Dictionary]:
@@ -608,8 +609,8 @@ func open_level_up() -> void:
 	card_flip_animating.clear()
 	card_original_positions.clear()
 	var viewport_width := get_viewport_rect().size.x
-	var card_size := Vector2(130, 180)
-	var card_gap := 35.0
+	var card_size := Vector2(170, 235)
+	var card_gap := 45.0
 	var total_width := card_size.x * 3.0 + card_gap * 2.0
 	var start_x := (viewport_width - total_width) / 2.0
 	var shuffled_card_pairs := card_pairs.duplicate()
@@ -640,9 +641,9 @@ func open_level_up() -> void:
 		card.set_meta("card_front", selected_pair["front"])
 		var upgrade_info := VBoxContainer.new()
 		upgrade_info.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		upgrade_info.offset_left = 9
-		upgrade_info.offset_top = 12
-		upgrade_info.offset_right = -9
+		upgrade_info.offset_left = 18
+		upgrade_info.offset_top = 42
+		upgrade_info.offset_right = -18
 		upgrade_info.offset_bottom = -12
 		upgrade_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		upgrade_info.visible = false
@@ -676,7 +677,7 @@ func open_level_up() -> void:
 		card.pivot_offset = card.size / 2.0
 		var instruction_label := Label.new()
 		instruction_label.text = "Click on the cards to reveal them, then drag one to your gun to equip it.\nRemember: you can only choose one!"
-		instruction_label.position = Vector2(0, 455)
+		instruction_label.position = Vector2(0, 490)
 		instruction_label.size = Vector2(viewport_width, 58)
 		instruction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		instruction_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
