@@ -12,6 +12,7 @@ var hurt_timer: float = 0.0
 @onready var shadow: AnimatedSprite2D = $AnimatedSprite2D/Shadow
 var shield_knockback_active: bool = false
 const DONUT_DROP_SCENE = preload("res://DonutDrop.tscn")
+const DEATH_EFFECT_SCENE = preload("res://DeathEffect.tscn")
 
 func _ready() -> void:
 	health = max_health
@@ -58,6 +59,11 @@ func take_damage(
 	sprite.play("hurt")
 	if health <= 0:
 		var death_position := global_position
+		var death_effect = DEATH_EFFECT_SCENE.instantiate()
+		get_parent().add_child(death_effect)
+		death_effect.global_position = death_position
+		var effect_scale := randf_range(1.8, 2.4)
+		death_effect.scale = global_scale * effect_scale
 		var drop_parent := get_parent()
 		var donut = DONUT_DROP_SCENE.instantiate()
 		drop_parent.add_child(donut)

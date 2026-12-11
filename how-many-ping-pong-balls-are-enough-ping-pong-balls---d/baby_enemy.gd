@@ -23,6 +23,7 @@ const BABY_SPLIT_SCALE: float = 0.65
 @export var prediction_time: float = 0.45
 @export var separation_radius: float = 85.0
 @export var separation_strength: float = 1.8
+const DEATH_EFFECT_SCENE = preload("res://DeathEffect.tscn")
 @export var steering_acceleration: float = 500.0
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var shadow: AnimatedSprite2D = $AnimatedSprite2D/Shadow
@@ -171,6 +172,11 @@ func take_damage(
 	sprite.play("hurt")
 	if health <= 0:
 		var death_position := global_position
+		var death_effect = DEATH_EFFECT_SCENE.instantiate()
+		get_parent().add_child(death_effect)
+		death_effect.global_position = death_position
+		var effect_scale := randf_range(1.8, 2.4)
+		death_effect.scale = global_scale * effect_scale
 		split_into_babies()
 		var donut = DONUT_DROP_SCENE.instantiate()
 		get_parent().add_child(donut)
