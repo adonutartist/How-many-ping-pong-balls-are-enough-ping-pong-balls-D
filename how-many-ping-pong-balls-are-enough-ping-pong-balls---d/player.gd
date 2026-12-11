@@ -5,6 +5,9 @@ extends CharacterBody2D
 @export var afterimage_interval: float = 0.05
 @export var afterimage_color: Color = Color(0.2, 0.9, 0.85, 0.65)
 var is_dashing: bool = false
+@export var baby_enemy_scene: PackedScene
+@export var baby_spawn_interval: float = 12.0
+var baby_spawn_timer: float = 8.0
 @export var enemy_scene: PackedScene
 @export var enemy_spawn_interval: float = 3.0
 @export var enemy_spawn_margin: float = 60.0
@@ -133,6 +136,10 @@ func _physics_process(delta: float) -> void:
 	if enemy_fast_spawn_timer <= 0.0:
 		spawn_fast_enemy()
 		enemy_fast_spawn_timer = enemy_fast_spawn_interval
+	baby_spawn_timer -= delta
+	if baby_spawn_timer <= 0.0:
+		spawn_baby_enemy()
+		baby_spawn_timer = baby_spawn_interval
 	update_gun(delta)
 	if is_reloading:
 		reload_timer -= delta
@@ -784,3 +791,38 @@ func choose_upgrade_card(index: int) -> void:
 	dragged_upgrade_card = null
 	upgrade_gun_area = null
 	get_tree().paused = false
+
+func spawn_baby_enemy() -> void:
+	if baby_enemy_scene == null:
+		return
+	if get_tree().get_nodes_in_group("baby_enemies").size() >= 2:
+		return
+	var enemy = baby_enemy_scene.instantiate()
+	get_parent().add_child(enemy)
+	var viewport_size := get_viewport_rect().size
+	var half_size: Vector2 = viewport_size / $Camera2D.zoom / 2.0
+	var side := randi_range(0, 3)
+	var spawn_position := global_position
+	match side:
+		0:
+			spawn_position += Vector2(
+				randf_range(-half_size.x, half_size.x),
+				-half_size.y - enemy_spawn_margin
+			)
+		1:
+			spawn_position += Vector2(
+				randf_range(-half_size.x, half_size.x),
+				half_size.y + enemy_spawn_margin
+			)
+		2:
+			spawn_position += Vector2(
+				-half_size.x - enemy_spawn_margin,
+				randf_range(-half_size.y, half_size.y)
+			)
+		3:
+			spawn_position += Vector2(
+				half_size.x + enemy_spawn_margin,
+				randf_range(-half_size.y, half_size.y)
+			)
+	enemy.global_position = spawn_position
+	enemy.set_target(self)

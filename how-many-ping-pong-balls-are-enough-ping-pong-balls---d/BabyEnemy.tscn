@@ -1,0 +1,95 @@
+[gd_scene format=3 uid="uid://duxcnrjpv5qjj"]
+
+[ext_resource type="Script" uid="uid://dut2awlg6dwng" path="res://baby_enemy.gd" id="1_6eei8"]
+[ext_resource type="Texture2D" uid="uid://bxgq3gmox018x" path="res://BabySheet.png" id="2_rxy8y"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_u7gkl"]
+atlas = ExtResource("2_rxy8y")
+region = Rect2(0, 64, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ndkx7"]
+atlas = ExtResource("2_rxy8y")
+region = Rect2(32, 64, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mjphp"]
+atlas = ExtResource("2_rxy8y")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ktf22"]
+atlas = ExtResource("2_rxy8y")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qc2rr"]
+atlas = ExtResource("2_rxy8y")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bkyu6"]
+atlas = ExtResource("2_rxy8y")
+region = Rect2(0, 32, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pl5e0"]
+atlas = ExtResource("2_rxy8y")
+region = Rect2(32, 32, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_eimb4"]
+atlas = ExtResource("2_rxy8y")
+region = Rect2(64, 32, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_txj4k"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u7gkl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ndkx7")
+}],
+"loop": 0,
+"name": &"hurt",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mjphp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ktf22")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qc2rr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bkyu6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pl5e0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_eimb4")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 8.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_txj4k"]
+radius = 11.7046995
+
+[node name="BabyEnemy" type="CharacterBody2D" unique_id=1279198361 groups=["enemies"]]
+scale = Vector2(3, 3)
+script = ExtResource("1_6eei8")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2034409200]
+sprite_frames = SubResource("SpriteFrames_txj4k")
+animation = &"walk"
+frame_progress = 0.72782147
+
+[node name="Shadow" type="AnimatedSprite2D" parent="AnimatedSprite2D" unique_id=516579230]
+modulate = Color(0, 0, 0, 0.5882353)
+show_behind_parent = true
+position = Vector2(1, 2)
+sprite_frames = SubResource("SpriteFrames_txj4k")
+animation = &"walk"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=748713756]
+shape = SubResource("CircleShape2D_txj4k")
