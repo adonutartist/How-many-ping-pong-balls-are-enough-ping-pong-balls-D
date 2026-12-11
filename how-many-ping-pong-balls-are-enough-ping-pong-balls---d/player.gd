@@ -6,16 +6,15 @@ extends CharacterBody2D
 @export var afterimage_color: Color = Color(0.2, 0.9, 0.85, 0.65)
 var is_dashing: bool = false
 @export var baby_enemy_scene: PackedScene
-@export var baby_spawn_interval: float = 12.0
-var baby_spawn_timer: float = 8.0
 @export var enemy_scene: PackedScene
-@export var enemy_spawn_interval: float = 3.0
 @export var enemy_spawn_margin: float = 60.0
-var enemy_spawn_timer: float = 2.0
+var wave_spawn_timer: float = 2.0
+var upgrade_level: int = 0
 @onready var player_shadow: AnimatedSprite2D = $AnimatedSprite2D/PlayerShadow
 var dash_timer: float = 0.0
 var card_flip_animating: Array[bool] = []
 var donuts_collected: int = 0
+var pending_donuts: int = 0
 var next_upgrade_cost: int = 1
 var donut_text: Label
 var afterimage_timer: float = 0.0
@@ -47,8 +46,6 @@ var reload_timer: float = 0.0
 @onready var gun_spin: Sprite2D = $GunPivot/GunSpin
 @onready var dash_particles: GPUParticles2D = $DashParticles
 @export var enemy_fast_scene: PackedScene
-@export var enemy_fast_spawn_interval: float = 7.0
-var enemy_fast_spawn_timer: float = 4.0
 @export var max_health: int = 10
 @export var max_shield: int = 5
 @export var shield_duration: float = 5.0
@@ -128,18 +125,11 @@ func _physics_process(delta: float) -> void:
 		shield_timer -= delta
 		if shield_timer <= 0.0:
 			end_shield()
-	enemy_spawn_timer -= delta
-	if enemy_spawn_timer <= 0.0:
-		spawn_enemy()
-		enemy_spawn_timer = enemy_spawn_interval
-	enemy_fast_spawn_timer -= delta
-	if enemy_fast_spawn_timer <= 0.0:
-		spawn_fast_enemy()
-		enemy_fast_spawn_timer = enemy_fast_spawn_interval
-	baby_spawn_timer -= delta
-	if baby_spawn_timer <= 0.0:
-		spawn_baby_enemy()
-		baby_spawn_timer = baby_spawn_interval
+	wave_spawn_timer -= delta
+	if wave_spawn_timer <= 0.0:
+		spawn_wave_enemy()
+		spawn_chaos_burst()
+		wave_spawn_timer = get_wave_spawn_interval()
 	update_gun(delta)
 	if is_reloading:
 		reload_timer -= delta
@@ -325,6 +315,97 @@ func _process(_delta: float) -> void:
 	player_shadow.frame = sprite.frame
 	player_shadow.frame_progress = sprite.frame_progress
 	player_shadow.flip_h = sprite.flip_h
+
+func get_wave_spawn_interval() -> float:
+	if upgrade_level < 4:
+		return 1.3
+	elif upgrade_level < 8:
+		return 1.0
+	elif upgrade_level < 13:
+		return 0.75
+	elif upgrade_level < 18:
+		return 0.6
+	elif upgrade_level < 25:
+		return 0.45
+	return 0.35
+
+func spawn_wave_enemy() -> void:
+	var enemy_count := 3
+	var fast_chance := 10.0
+	var baby_chance := 0.0
+	var burst_chance := 0.0
+	if upgrade_level >= 4:
+		enemy_count = 4
+		fast_chance = 20.0
+		burst_chance = 10.0
+	if upgrade_level >= 8:
+		enemy_count = 6
+		fast_chance = 25.0
+		baby_chance = 10.0
+		burst_chance = 20.0
+	if upgrade_level >= 13:
+		enemy_count = 8
+		fast_chance = 30.0
+		baby_chance = 15.0
+		burst_chance = 30.0
+	if upgrade_level >= 18:
+		enemy_count = 10
+		fast_chance = 35.0
+		baby_chance = 20.0
+		burst_chance = 40.0
+	if upgrade_level >= 25:
+		enemy_count = 13
+		fast_chance = 40.0
+		baby_chance = 25.0
+		burst_chance = 50.0
+	var enemy_cap := 100
+	var current_count := get_tree().get_nodes_in_group("enemies").size()
+	if current_count >= enemy_cap:
+		return
+	if randf() * 100.0 < burst_chance:
+		enemy_count += randi_range(3, 6)
+	enemy_count = mini(enemy_count, 16)
+	for i in range(enemy_count):
+		current_count = get_tree().get_nodes_in_group("enemies").size()
+		if current_count >= enemy_cap:
+			break
+		var roll := randf() * 100.0
+		if roll < baby_chance:
+			spawn_baby_enemy()
+		elif roll < baby_chance + fast_chance:
+			spawn_fast_enemy()
+		else:
+			spawn_enemy()
+
+func spawn_chaos_burst() -> void:
+	if upgrade_level < 4:
+		return
+	var burst_chance := 8.0
+	var burst_size := 4
+	if upgrade_level >= 8:
+		burst_chance = 12.0
+		burst_size = 5
+	if upgrade_level >= 13:
+		burst_chance = 18.0
+		burst_size = 7
+	if upgrade_level >= 18:
+		burst_chance = 22.0
+		burst_size = 9
+	if upgrade_level >= 25:
+		burst_chance = 28.0
+		burst_size = 10
+	if randf() * 100.0 >= burst_chance:
+		return
+	for i in range(randi_range(3, burst_size)):
+		if get_tree().get_nodes_in_group("enemies").size() >= 100:
+			break
+		var roll := randf()
+		if roll < 0.35:
+			spawn_enemy()
+		elif roll < 0.75:
+			spawn_fast_enemy()
+		else:
+			spawn_baby_enemy()
 
 func spawn_enemy() -> void:
 	if enemy_scene == null:
@@ -557,16 +638,21 @@ func _on_shield_animation_finished() -> void:
 		shield_sprite.pause()
 		shield_sprite.frame = shield_sprite.sprite_frames.get_frame_count("shield") - 1
 
-func collect_donut() -> void:
-	if level_up_active:
-		return
-	donuts_collected += 1
-	if donuts_collected >= next_upgrade_cost:
-		donuts_collected = 0
-		next_upgrade_cost += 1
-		update_donut_ui()
-		open_level_up()
-		return
+func collect_donut(amount: int = 1) -> void:
+	pending_donuts += amount
+	if not level_up_active:
+		process_pending_donuts()
+
+func process_pending_donuts() -> void:
+	while pending_donuts > 0 and not level_up_active:
+		pending_donuts -= 1
+		donuts_collected += 1
+		if donuts_collected >= next_upgrade_cost:
+			donuts_collected -= next_upgrade_cost
+			next_upgrade_cost += 1
+			update_donut_ui()
+			open_level_up()
+			return
 	update_donut_ui()
 
 func update_donut_ui() -> void:
@@ -796,11 +882,21 @@ func choose_upgrade_card(index: int) -> void:
 	dragged_upgrade_card = null
 	upgrade_gun_area = null
 	get_tree().paused = false
+	process_pending_donuts()
 
 func spawn_baby_enemy() -> void:
 	if baby_enemy_scene == null:
 		return
-	if get_tree().get_nodes_in_group("baby_enemies").size() >= 2:
+	var baby_enemy_cap := 3
+	if upgrade_level >= 8:
+		baby_enemy_cap = 8
+	if upgrade_level >= 13:
+		baby_enemy_cap = 14
+	if upgrade_level >= 18:
+		baby_enemy_cap = 20
+	if upgrade_level >= 25:
+		baby_enemy_cap = 28
+	if get_tree().get_nodes_in_group("baby_enemies").size() >= baby_enemy_cap:
 		return
 	var enemy = baby_enemy_scene.instantiate()
 	get_parent().add_child(enemy)

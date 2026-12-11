@@ -359,7 +359,7 @@ vertical_alignment = 1
 
 [node name="ShieldEffect" type="AnimatedSprite2D" parent="." unique_id=1400344578]
 visible = false
-z_index = -1
+z_index = 1
 scale = Vector2(5, 5)
 sprite_frames = SubResource("SpriteFrames_txj4k")
 animation = &"shield"

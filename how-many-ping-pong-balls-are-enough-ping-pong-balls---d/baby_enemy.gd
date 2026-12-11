@@ -176,7 +176,9 @@ func take_damage(
 		get_parent().add_child(death_effect)
 		death_effect.global_position = death_position
 		var effect_scale := randf_range(1.8, 2.4)
-		death_effect.scale = global_scale * effect_scale
+		if split_generation > 0:
+			effect_scale *= 0.65
+		death_effect.scale = scale * effect_scale
 		split_into_babies()
 		var donut = DONUT_DROP_SCENE.instantiate()
 		get_parent().add_child(donut)
