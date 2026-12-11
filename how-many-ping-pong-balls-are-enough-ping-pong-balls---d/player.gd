@@ -475,13 +475,19 @@ func process_enemy_contacts() -> void:
 	if is_dashing:
 		contacting_enemies.clear()
 		return
-	for enemy in get_tree().get_nodes_in_group("enemies"):
+	var enemies := get_tree().get_nodes_in_group("enemies")
+	var baby_enemies := get_tree().get_nodes_in_group("baby_enemies")
+	enemies.append_array(baby_enemies)
+	for enemy in enemies:
 		if not is_instance_valid(enemy):
 			continue
 		var distance: float = global_position.distance_to(
 			enemy.global_position
 		)
-		if distance <= 42.0:
+		var contact_distance: float = 42.0
+		if enemy.is_in_group("baby_enemies"):
+			contact_distance = 42.0
+		if distance <= contact_distance:
 			var enemy_id: int = enemy.get_instance_id()
 			current_contacts[enemy_id] = true
 			if not contacting_enemies.has(enemy_id):
