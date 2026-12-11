@@ -157,7 +157,11 @@ func pick_destination() -> void:
 		+ sideways * side * 45.0
 	)
 
-func take_damage(amount: int, hit_position: Vector2) -> void:
+func take_damage(
+	amount: int,
+	hit_position: Vector2,
+	allow_ballplosion: bool = true
+) -> void:
 	health -= amount
 	var direction := (global_position - hit_position).normalized()
 	if direction == Vector2.ZERO:
@@ -171,7 +175,7 @@ func take_damage(amount: int, hit_position: Vector2) -> void:
 		var donut = DONUT_DROP_SCENE.instantiate()
 		get_parent().add_child(donut)
 		donut.global_position = death_position
-		if is_instance_valid(target) and target.has_method("spawn_split_balls"):
+		if allow_ballplosion and is_instance_valid(target) and target.has_method("spawn_split_balls"):
 			target.spawn_split_balls(death_position)
 		queue_free()
 

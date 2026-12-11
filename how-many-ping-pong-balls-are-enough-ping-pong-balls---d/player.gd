@@ -477,8 +477,6 @@ func process_enemy_contacts() -> void:
 		contacting_enemies.clear()
 		return
 	var enemies := get_tree().get_nodes_in_group("enemies")
-	var baby_enemies := get_tree().get_nodes_in_group("baby_enemies")
-	enemies.append_array(baby_enemies)
 	for enemy in enemies:
 		if not is_instance_valid(enemy):
 			continue

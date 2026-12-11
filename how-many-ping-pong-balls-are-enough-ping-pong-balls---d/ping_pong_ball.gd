@@ -93,7 +93,7 @@ func configure_upgrades(upgrades: Dictionary) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if not body.has_method("take_damage"):
 		return
-	body.take_damage(damage, global_position, triggers_ballplosion)
+	body.take_damage(damage, global_position)
 	if enemy_ricochet and remaining_bounces > 0:
 		remaining_bounces -= 1
 		var bounce_normal := global_position - body.global_position
