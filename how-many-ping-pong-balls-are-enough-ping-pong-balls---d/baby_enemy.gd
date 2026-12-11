@@ -5,6 +5,7 @@ extends CharacterBody2D
 @export var knockback_recovery: float = 700.0
 var health: int
 var target: Node2D
+var target_manager: Node
 var hurt_timer: float = 0.0
 var destination: Vector2
 var decision_timer: float = 0.0
@@ -28,6 +29,7 @@ const BABY_SPLIT_SCALE: float = 0.65
 const DONUT_DROP_SCENE = preload("res://DonutDrop.tscn")
 
 func _ready() -> void:
+	target_manager = get_tree().get_first_node_in_group("enemy_target_manager")
 	health = max_health
 	collision_layer = 2
 	collision_mask = 3
@@ -82,7 +84,8 @@ func _physics_process(delta: float) -> void:
 	var crowd_blocked := false
 	var left_crowd := 0
 	var right_crowd := 0
-	for enemy in get_tree().get_nodes_in_group("enemies"):
+	var nearby_enemies: Array = target_manager.get_nearby_enemies(global_position) if is_instance_valid(target_manager) else []
+	for enemy in nearby_enemies:
 		if enemy == self or not is_instance_valid(enemy):
 			continue
 		var offset: Vector2 = enemy.global_position - global_position
