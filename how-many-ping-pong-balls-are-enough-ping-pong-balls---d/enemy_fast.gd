@@ -9,6 +9,7 @@ extends CharacterBody2D
 @export var hurt_animation_speed: float = 1.6
 var health: int
 var target: Node2D
+var target_manager: Node
 var hurt_timer: float = 0.0
 var enraged: bool = false
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -21,6 +22,7 @@ var shield_saved_enemy_mask: bool = true
 const DONUT_DROP_SCENE = preload("res://DonutDrop.tscn")
 
 func _ready() -> void:
+	target_manager = get_tree().get_first_node_in_group("enemy_target_manager")
 	health = max_health
 	collision_layer = 2
 	collision_mask = 3
@@ -49,7 +51,8 @@ func _physics_process(delta: float) -> void:
 		if distance > stop_distance:
 			var direction := to_target.normalized()
 			var separation := Vector2.ZERO
-			for other in get_tree().get_nodes_in_group("enemies"):
+			var nearby_enemies: Array = target_manager.get_nearby_enemies(global_position) if is_instance_valid(target_manager) else []
+			for other in nearby_enemies:
 				if other == self or not is_instance_valid(other):
 					continue
 				var offset: Vector2 = global_position - other.global_position
@@ -74,7 +77,11 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector2.ZERO
 	move_and_slide()
 
-func take_damage(amount: int, hit_position: Vector2) -> void:
+func take_damage(
+	amount: int,
+	hit_position: Vector2,
+	allow_ballplosion: bool = true
+) -> void:
 	health -= amount
 	var knockback_direction := (
 		global_position - hit_position
@@ -89,7 +96,7 @@ func take_damage(amount: int, hit_position: Vector2) -> void:
 		var donut = DONUT_DROP_SCENE.instantiate()
 		drop_parent.add_child(donut)
 		donut.global_position = death_position
-		if is_instance_valid(target) and target.has_method("spawn_split_balls"):
+		if allow_ballplosion and is_instance_valid(target) and target.has_method("spawn_split_balls"):
 			target.spawn_split_balls(death_position)
 		queue_free()
 

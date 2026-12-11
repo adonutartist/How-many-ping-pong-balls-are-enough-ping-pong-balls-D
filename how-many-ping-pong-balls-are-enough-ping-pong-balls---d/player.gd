@@ -629,7 +629,7 @@ func open_level_up() -> void:
 	shuffled_card_pairs.shuffle()
 	var shuffled_upgrades := get_available_upgrades()
 	shuffled_upgrades.shuffle()
-	for i in range(3):
+	for i in range(mini(3, shuffled_upgrades.size())):
 		var card := Panel.new()
 		card.name = "UpgradeCard" + str(i + 1)
 		card.size = card_size
