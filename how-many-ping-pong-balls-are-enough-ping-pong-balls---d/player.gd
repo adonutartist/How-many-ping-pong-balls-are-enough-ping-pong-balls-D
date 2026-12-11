@@ -360,6 +360,9 @@ func spawn_enemy() -> void:
 	enemy.target = self
 
 func _ready() -> void:
+	var target_manager := Node.new()
+	target_manager.set_script(preload("res://enemy_target_manager.gd"))
+	get_parent().add_child(target_manager)
 	add_to_group("player")
 	epic_front.atlas = preload("res://EpicCard.png")
 	epic_front.region = Rect2(52, 0, 52, 68)

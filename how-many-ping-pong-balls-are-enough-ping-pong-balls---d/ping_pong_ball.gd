@@ -10,8 +10,12 @@ var wall_ricochet: bool = false
 var remaining_bounces: int = 0
 var growing_amount: float = 0.0
 var homing_turn_speed: float = 0.0
+var target_manager: Node
 
 func _ready() -> void:
+	target_manager = get_tree().get_first_node_in_group(
+		"enemy_target_manager"
+	)
 	rotation_speed = randf_range(-12.0, 12.0)
 	collision_layer = 0
 	collision_mask = 2
@@ -20,19 +24,11 @@ func _ready() -> void:
 func update_homing(delta: float) -> void:
 	if homing_turn_speed <= 0.0:
 		return
-	var nearest_enemy: Node2D = null
-	var nearest_distance: float = INF
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if not is_instance_valid(enemy):
-			continue
-		if not enemy.has_method("take_damage"):
-			continue
-		var distance := global_position.distance_squared_to(
-			enemy.global_position
-		)
-		if distance < nearest_distance:
-			nearest_distance = distance
-			nearest_enemy = enemy
+	if not is_instance_valid(target_manager):
+		return
+	var nearest_enemy: Node2D = (
+		target_manager.find_nearest_enemy(global_position)
+	)
 	if nearest_enemy == null:
 		return
 	var target_direction := (
@@ -45,7 +41,7 @@ func update_homing(delta: float) -> void:
 		target_angle,
 		homing_turn_speed * delta
 	)
-	direction = Vector2.RIGHT.rotated(new_angle).normalized()
+	direction = Vector2.RIGHT.rotated(new_angle)
 
 func _physics_process(delta: float) -> void:
 	update_homing(delta)
