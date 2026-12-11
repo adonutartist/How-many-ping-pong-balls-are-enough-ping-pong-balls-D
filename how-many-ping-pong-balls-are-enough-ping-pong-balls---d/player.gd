@@ -295,6 +295,7 @@ func spawn_split_balls(death_position: Vector2) -> void:
 		var angle := angle_offset + TAU * float(i) / float(ball_count)
 		var direction := Vector2.RIGHT.rotated(angle)
 		var ball = ping_pong_ball_scene.instantiate()
+		ball.triggers_ballplosion = false
 		get_parent().add_child(ball)
 		ball.global_position = death_position + direction * 30.0
 		ball.configure_upgrades(upgrade_tiers)
@@ -360,9 +361,6 @@ func spawn_enemy() -> void:
 	enemy.target = self
 
 func _ready() -> void:
-	var target_manager := Node.new()
-	target_manager.set_script(preload("res://enemy_target_manager.gd"))
-	get_parent().add_child(target_manager)
 	add_to_group("player")
 	epic_front.atlas = preload("res://EpicCard.png")
 	epic_front.region = Rect2(52, 0, 52, 68)

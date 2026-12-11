@@ -6,6 +6,7 @@ var direction: Vector2 = Vector2.RIGHT
 var life_timer: float = 0.0
 var damage: int = 1
 var enemy_ricochet: bool = false
+var triggers_ballplosion: bool = true
 var wall_ricochet: bool = false
 var remaining_bounces: int = 0
 var growing_amount: float = 0.0
@@ -92,7 +93,7 @@ func configure_upgrades(upgrades: Dictionary) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if not body.has_method("take_damage"):
 		return
-	body.take_damage(damage, global_position)
+	body.take_damage(damage, global_position, triggers_ballplosion)
 	if enemy_ricochet and remaining_bounces > 0:
 		remaining_bounces -= 1
 		var bounce_normal := global_position - body.global_position
