@@ -433,7 +433,7 @@ func _create_intro_overlay() -> void:
 	intro_overlay.color = Color.WHITE
 	intro_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	intro_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	intro_overlay.z_index = 100
+	intro_overlay.z_index = 0
 	intro_layer.add_child(intro_overlay)
 	intro_label = RichTextLabel.new()
 	intro_label.name = "IntroText"
@@ -450,6 +450,9 @@ func _create_intro_overlay() -> void:
 	intro_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	intro_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	intro_label.add_theme_font_size_override("normal_font_size", 48)
+	intro_label.add_theme_font_size_override("bold_font_size", 48)
+	intro_label.add_theme_font_size_override("italics_font_size", 48)
+	intro_label.add_theme_font_size_override("bold_italics_font_size", 48)
 	intro_label.add_theme_color_override("default_color", Color.BLACK)
 	intro_label.z_index = 2
 	intro_overlay.add_child(intro_label)
@@ -503,16 +506,16 @@ func _play_opening_cutscene() -> void:
 		1.8
 	)
 	_replace_intro_balls(10)
-	await _show_intro_line("maybe 10?", 0.13, 2.5)
+	await _show_intro_line("maybe 10?", 0.13, 5.0)
 	_replace_intro_balls(50)
-	await _show_intro_line("maybe 50?", 0.13, 2.5)
+	await _show_intro_line("maybe 50?", 0.13, 5.0)
 	_replace_intro_balls(100)
-	await _show_intro_line("a 100 doesn't sound bad either", 0.10, 2.5)
+	await _show_intro_line("a 100 doesn't sound bad either", 0.10, 5.0)
 	_replace_intro_balls(200)
 	await _show_intro_line(
 		"[rainbow freq=1.2 sat=1.0 val=1.0][wave amp=24 freq=5][b]or a frikin whopping 200!![/b][/wave][/rainbow]",
 		0.12,
-		3.5
+		7.0
 	)
 	await _show_intro_line(
 		"CAINEEE wht you doing bruh just let em play the game already :p",
@@ -549,41 +552,20 @@ func _replace_intro_balls(amount: int) -> void:
 		ball.monitorable = false
 		ball.collision_layer = 0
 		ball.collision_mask = 0
-		var ball_scale: float = randf_range(0.35, 0.55)
+		var ball_scale: float = randf_range(0.65, 0.85)
 		ball.scale = Vector2.ONE * ball_scale
 		ball.z_index = 1
-		var side: int = randi_range(0, 3)
-		var spawn_position: Vector2
-		match side:
-			0:
-				spawn_position = Vector2(
-					-65,
-					randf_range(0, screen.y)
-				)
-			1:
-				spawn_position = Vector2(
-					screen.x + 65,
-					randf_range(0, screen.y)
-				)
-			2:
-				spawn_position = Vector2(
-					randf_range(0, screen.x),
-					-65
-				)
-			3:
-				spawn_position = Vector2(
-					randf_range(0, screen.x),
-					screen.y + 65
-				)
-		ball.global_position = spawn_position
-		intro_layer.add_child(ball)
-		var destination := Vector2(
-			randf_range(screen.x * 0.1, screen.x * 0.9),
-			randf_range(screen.y * 0.1, screen.y * 0.9)
+		ball.position = Vector2(
+			randf_range(25, screen.x - 25),
+			randf_range(25, screen.y - 25)
 		)
-		var direction: Vector2 = (
-			destination - spawn_position
+		intro_layer.add_child(ball)
+		var direction := Vector2(
+			randf_range(-1.0, 1.0),
+			randf_range(-1.0, 1.0)
 		).normalized()
+		if direction == Vector2.ZERO:
+			direction = Vector2.RIGHT
 		var speed: float = randf_range(180.0, 330.0)
 		intro_balls.append({
 			"node": ball,
