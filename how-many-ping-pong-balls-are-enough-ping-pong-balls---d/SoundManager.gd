@@ -91,20 +91,33 @@ var sounds := {
 }
 var music_player: AudioStreamPlayer
 var current_music: String = ""
+const MAX_SFX_PLAYERS: int = 16
+var sfx_players: Array[AudioStreamPlayer] = []
+var last_sound_times: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in range(MAX_SFX_PLAYERS):
+		var player := AudioStreamPlayer.new()
+		add_child(player)
+		sfx_players.append(player)
 
 func play_sfx(sound_name: String) -> void:
 	var variants: Array = sounds.get(sound_name, [])
 	if variants.is_empty():
 		return
-	var player := AudioStreamPlayer.new()
-	player.stream = variants.pick_random()
-	player.volume_db = -2.0
-	player.finished.connect(player.queue_free)
-	add_child(player)
-	player.play()
+	var now := Time.get_ticks_msec()
+	if sound_name == "ball_hit":
+		var last_time: int = last_sound_times.get(sound_name, 0)
+		if now - last_time < 65:
+			return
+		last_sound_times[sound_name] = now
+	for player in sfx_players:
+		if not player.playing:
+			player.stream = variants.pick_random()
+			player.volume_db = -2.0
+			player.play()
+			return
 
 func play_music(file_name: String, volume_db: float = -15.0) -> void:
 	if current_music == file_name and is_instance_valid(music_player):

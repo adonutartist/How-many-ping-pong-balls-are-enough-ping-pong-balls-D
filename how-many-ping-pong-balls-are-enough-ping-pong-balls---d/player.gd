@@ -23,6 +23,8 @@ var wave_spawn_timer: float = 2.0
 var upgrade_level: int = 0
 @onready var player_shadow: AnimatedSprite2D = $AnimatedSprite2D/PlayerShadow
 var dash_timer: float = 0.0
+@export var dash_cooldown: float = 3.5
+var dash_cooldown_timer: float = 0.0
 var card_flip_animating: Array[bool] = []
 var donuts_collected: int = 0
 var pending_donuts: int = 0
@@ -187,7 +189,8 @@ func _physics_process(delta: float) -> void:
 		"move_up",
         "move_down"
 	)
-	if Input.is_action_just_pressed("dash") and not is_dashing:
+	dash_cooldown_timer = maxf(0.0, dash_cooldown_timer - delta)
+	if Input.is_action_just_pressed("dash") and not is_dashing and dash_cooldown_timer <= 0.0:
 		start_dash(direction)
 	if is_dashing:
 		dash_timer -= delta
@@ -240,6 +243,7 @@ func _on_animated_sprite_2d_animation_finished() -> void:
 
 func start_dash(direction: Vector2) -> void:
 	is_dashing = true
+	dash_cooldown_timer = dash_cooldown
 	set_enemy_collisions(false)
 	dash_particles.emitting = true
 	dash_timer = dash_duration
