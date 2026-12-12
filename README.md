@@ -34,9 +34,9 @@ Play as a cowboy, survive waves of enemies from the Nemo cult, collect donuts, a
 
 ## AVAILABLE ON
 
-- Browser — [Play here!](https://nemo-someone.itch.io/how-many-ping-pong-balls-are-enough-ping-pong-balls)
-- Windows — Check the [GitHub Releases](../../releases) section.
-- Linux — Check the [GitHub Releases](../../releases) section.
+- Browser: [Play here!](https://nemo-someone.itch.io/how-many-ping-pong-balls-are-enough-ping-pong-balls)
+- Windows: Check the [GitHub Releases](../../releases) section.
+- Linux: Check the [GitHub Releases](../../releases) section.
 
 > **Note:** I recommend downloading the game for a lag-free gaming experience :]
 
