@@ -81,8 +81,9 @@ script = ExtResource("1_6eei8")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2034409200]
 sprite_frames = SubResource("SpriteFrames_txj4k")
-animation = &"walk"
-frame_progress = 0.7058783
+animation = &"hurt"
+frame = 1
+frame_progress = 1.0
 
 [node name="Shadow" type="AnimatedSprite2D" parent="AnimatedSprite2D" unique_id=516579230]
 modulate = Color(0, 0, 0, 0.5882353)

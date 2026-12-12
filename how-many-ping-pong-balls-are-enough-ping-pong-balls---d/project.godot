@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="How many ping pong balls are enough ping pong balls? :D"
-run/main_scene="uid://cbp8ahk75cc07"
+run/main_scene="uid://cwojqcyub46vr"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
