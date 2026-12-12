@@ -183,6 +183,8 @@ func take_damage(
 		var donut = DONUT_DROP_SCENE.instantiate()
 		get_parent().add_child(donut)
 		donut.global_position = death_position
+		if is_instance_valid(target):
+			target.try_spawn_health_drop(death_position)
 		if allow_ballplosion and is_instance_valid(target) and target.has_method("spawn_split_balls"):
 			target.spawn_split_balls(death_position)
 		queue_free()

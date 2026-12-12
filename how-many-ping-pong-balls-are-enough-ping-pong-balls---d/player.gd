@@ -5,6 +5,12 @@ extends CharacterBody2D
 @export var afterimage_interval: float = 0.05
 @export var afterimage_color: Color = Color(0.2, 0.9, 0.85, 0.65)
 var is_dashing: bool = false
+const HEALTH_DROP_TEXTURE = preload("res://Health.png")
+var health_drop_chance: float = 0.05
+var knockback_velocity: Vector2 = Vector2.ZERO
+@export var player_hit_knockback: float = 180.0
+@export var knockback_friction: float = 1000.0
+var hit_flash_tween: Tween
 @export var baby_enemy_scene: PackedScene
 @export var enemy_scene: PackedScene
 @export var enemy_spawn_margin: float = 60.0
@@ -196,6 +202,11 @@ func _physics_process(delta: float) -> void:
 			sprite.play("walk")
 		else:
 			sprite.play("idle")
+	velocity += knockback_velocity
+	knockback_velocity = knockback_velocity.move_toward(
+		Vector2.ZERO,
+		knockback_friction * delta
+	)
 	move_and_slide()
 	process_enemy_contacts()
 
@@ -535,6 +546,8 @@ func take_player_damage(amount: int) -> void:
 		return
 	current_health -= amount
 	health_hits_since_shield += 1
+	if current_health > 0:
+		play_player_hit_feedback()
 	if current_health <= 0:
 		current_health = 0
 		update_health_ui()
@@ -1086,3 +1099,67 @@ func resume_game() -> void:
 	pause_animation_timer = null
 	pause_button.visible = true
 	get_tree().paused = false
+
+func try_spawn_health_drop(drop_position: Vector2) -> void:
+	if current_health >= max_health:
+		return
+	if randf() > health_drop_chance:
+		return
+	spawn_health_drop(drop_position)
+
+func spawn_health_drop(drop_position: Vector2) -> void:
+	var drop := Area2D.new()
+	drop.set_script(preload("res://health_drop.gd"))
+	var icon := Sprite2D.new()
+	icon.name = "Sprite"
+	icon.texture = HEALTH_DROP_TEXTURE
+	drop.add_child(icon)
+	var shadow := Sprite2D.new()
+	shadow.name = "Shadow"
+	shadow.texture = HEALTH_DROP_TEXTURE
+	shadow.position = Vector2(1, 2)
+	shadow.modulate = Color(0, 0, 0, 0.5882353)
+	shadow.show_behind_parent = true
+	drop.add_child(shadow)
+	var collision := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 28.0
+	collision.shape = circle
+	drop.add_child(collision)
+	get_parent().add_child(drop)
+	var offset := Vector2.RIGHT.rotated(randf() * TAU) * 90.0
+	drop.global_position = drop_position + offset
+
+func play_player_hit_feedback() -> void:
+	var closest_enemy: Node2D = null
+	var closest_distance := INF
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):
+			continue
+		var distance := global_position.distance_squared_to(
+			enemy.global_position
+		)
+		if distance < closest_distance:
+			closest_distance = distance
+			closest_enemy = enemy
+	var knockback_direction := Vector2.ZERO
+	if is_instance_valid(closest_enemy):
+		knockback_direction = (
+			global_position - closest_enemy.global_position
+		).normalized()
+	if knockback_direction == Vector2.ZERO:
+		knockback_direction = -velocity.normalized()
+	if knockback_direction == Vector2.ZERO:
+		knockback_direction = Vector2.UP
+	knockback_velocity = knockback_direction * player_hit_knockback
+	if hit_flash_tween and hit_flash_tween.is_running():
+		hit_flash_tween.kill()
+	sprite.modulate = Color.WHITE
+	hit_flash_tween = create_tween()
+	for i in range(2):
+		hit_flash_tween.tween_property(
+			sprite, "modulate", Color(1.0, 0.2, 0.2), 0.09
+		)
+		hit_flash_tween.tween_property(
+			sprite, "modulate", Color.WHITE, 0.09
+		)
