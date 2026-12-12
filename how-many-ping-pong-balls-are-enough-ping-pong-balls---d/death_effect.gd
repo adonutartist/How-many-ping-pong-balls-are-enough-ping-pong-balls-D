@@ -26,6 +26,7 @@ var fire_sprite: Sprite2D
 var splatter_sprite: Sprite2D
 
 func _ready() -> void:
+	add_to_group("death_effects")
 	z_index = -1
 	var variant := randi_range(0, FIRE_TEXTURES.size() - 1)
 	splatter_sprite = Sprite2D.new()

@@ -14,6 +14,7 @@ var homing_turn_speed: float = 0.0
 var target_manager: Node
 
 func _ready() -> void:
+	add_to_group("projectiles")
 	target_manager = get_tree().get_first_node_in_group(
 		"enemy_target_manager"
 	)

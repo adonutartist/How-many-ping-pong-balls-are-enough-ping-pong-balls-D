@@ -11,7 +11,7 @@ var times_touched: int = 0
 var total_donuts_collected: int = 0
 var death_screen_started: bool = false
 const HEALTH_DROP_TEXTURE = preload("res://Health.png")
-var health_drop_chance: float = 0.05
+var health_drop_chance: float = 0.08
 var knockback_velocity: Vector2 = Vector2.ZERO
 @export var player_hit_knockback: float = 600.0
 @export var knockback_friction: float = 1800.0
@@ -278,6 +278,7 @@ func create_afterimage() -> void:
 	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ghost.modulate = afterimage_color
 	ghost.z_index = sprite.z_index - 1
+	ghost.add_to_group("afterimages")
 	get_tree().current_scene.get_parent().add_child(ghost)
 	var tween := create_tween()
 	tween.tween_property(ghost, "modulate:a", 0.0, 0.3)
@@ -364,10 +365,12 @@ func _process(_delta: float) -> void:
 	player_shadow.flip_h = sprite.flip_h
 
 func get_wave_spawn_interval() -> float:
-	if upgrade_level < 4:
-		return 1.3
+	if upgrade_level < 2:
+		return 2.5
+	elif upgrade_level < 4:
+		return 2.0
 	elif upgrade_level < 8:
-		return 0.9
+		return 1.1
 	elif upgrade_level < 13:
 		return 0.65
 	elif upgrade_level < 18:
@@ -377,15 +380,15 @@ func get_wave_spawn_interval() -> float:
 	return 0.25
 
 func spawn_wave_enemy() -> void:
-	var enemy_count := 3
-	var fast_chance := 10.0
+	var enemy_count := 2
+	var fast_chance := 0.0
 	var baby_chance := 0.0
 	var burst_chance := 0.0
-	if upgrade_level >= 4:
-		enemy_count = 5
-		fast_chance = 25.0
-		baby_chance = 10.0
-		burst_chance = 20.0
+	if upgrade_level >= 2:
+		enemy_count = 3
+		fast_chance = 5.0
+		baby_chance = 0.0
+		burst_chance = 0.0
 	if upgrade_level >= 8:
 		enemy_count = 7
 		fast_chance = 30.0
@@ -1151,12 +1154,18 @@ func spawn_health_drop(drop_position: Vector2) -> void:
 	drop.global_position = drop_position + offset
 
 func clear_run_enemies() -> void:
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if is_instance_valid(enemy):
-			enemy.queue_free()
-	for enemy in get_tree().get_nodes_in_group("baby_enemies"):
-		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion():
-			enemy.queue_free()
+	for group_name in [
+		"enemies",
+		"baby_enemies",
+		"donut_drops",
+		"health_drops",
+		"death_effects",
+		"projectiles",
+        "afterimages"
+	]:
+		for object in get_tree().get_nodes_in_group(group_name):
+			if is_instance_valid(object) and not object.is_queued_for_deletion():
+				object.queue_free()
 
 func play_player_hit_feedback() -> void:
 	var closest_enemy: Node2D = null
@@ -1412,7 +1421,7 @@ func show_death_screen() -> void:
 		_update_survival_display,
 		0.0,
 		survival_time,
-		maxf(survival_time * 0.03, 0.5)
+		maxf(survival_time * 0.01, 0.2)
 	)
 	await time_tween.finished
 	death_message_label = _make_death_label(
