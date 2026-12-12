@@ -30,6 +30,11 @@ var donuts_collected: int = 0
 var pending_donuts: int = 0
 var next_upgrade_cost: int = 5
 var donut_text: Label
+var dash_status_label: Label
+var dash_reload_display: TextureRect
+var dash_reload_frames: Array[AtlasTexture] = []
+var dash_reload_frame_index: int = 0
+var dash_reload_frame_timer: float = 0.0
 var afterimage_timer: float = 0.0
 var dash_direction: Vector2 = Vector2.RIGHT
 var dash_animation: String = "idle"
@@ -369,6 +374,7 @@ func _process(_delta: float) -> void:
 	player_shadow.frame = sprite.frame
 	player_shadow.frame_progress = sprite.frame_progress
 	player_shadow.flip_h = sprite.flip_h
+	update_dash_ui(_delta)
 
 func get_wave_spawn_interval() -> float:
 	if upgrade_level < 2:
@@ -699,11 +705,60 @@ func setup_health_ui() -> void:
 	donut_text.add_theme_constant_override("shadow_offset_y", 2)
 	donut_text.add_theme_font_size_override("font_size", 24)
 	update_donut_ui()
+	dash_status_label = Label.new()
+	$HUD.add_child(dash_status_label)
+	dash_status_label.anchor_left = 1.0
+	dash_status_label.anchor_right = 1.0
+	dash_status_label.anchor_top = 0.0
+	dash_status_label.anchor_bottom = 0.0
+	dash_status_label.offset_left = -246.0
+	dash_status_label.offset_right = -31.0
+	dash_status_label.offset_top = 28.0
+	dash_status_label.offset_bottom = 56.0
+	dash_status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dash_status_label.add_theme_font_size_override("font_size", 24)
+	dash_status_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	dash_status_label.add_theme_constant_override("shadow_offset_x", 2)
+	dash_status_label.add_theme_constant_override("shadow_offset_y", 2)
+	var reload_texture := preload("res://ReloadDisplay.png")
+	for row in range(3):
+		for column in range(4):
+			var frame := AtlasTexture.new()
+			frame.atlas = reload_texture
+			frame.region = Rect2(column * 8, row * 8, 8, 8)
+			dash_reload_frames.append(frame)
+	dash_reload_display = TextureRect.new()
+	$HUD.add_child(dash_reload_display)
+	dash_reload_display.anchor_left = 1.0
+	dash_reload_display.anchor_right = 1.0
+	dash_reload_display.anchor_top = 0.0
+	dash_reload_display.anchor_bottom = 0.0
+	dash_reload_display.offset_left = -65.0
+	dash_reload_display.offset_right = -25.0
+	dash_reload_display.offset_top = 19.0
+	dash_reload_display.offset_bottom = 59.0
+	dash_reload_display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dash_reload_display.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dash_reload_display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	dash_reload_display.visible = false
 
 func _on_shield_animation_finished() -> void:
 	if shield_sprite.animation == "shield" and shield_active:
 		shield_sprite.pause()
 		shield_sprite.frame = shield_sprite.sprite_frames.get_frame_count("shield") - 1
+
+func update_dash_ui(_delta: float) -> void:
+	if dash_cooldown_timer > 0.0:
+		dash_status_label.text = "DASH READY IN"
+		dash_reload_display.visible = true
+		var cooldown_duration := maxf(dash_cooldown, 0.001)
+		var elapsed := cooldown_duration - dash_cooldown_timer
+		var progress := clampf(elapsed / cooldown_duration, 0.0, 1.0)
+		var frame_index := mini(int(progress * 12.0), 11)
+		dash_reload_display.texture = dash_reload_frames[frame_index]
+	else:
+		dash_status_label.text = "DASH READY"
+		dash_reload_display.visible = false
 
 func record_enemy_kill() -> void:
 	enemies_killed += 1
