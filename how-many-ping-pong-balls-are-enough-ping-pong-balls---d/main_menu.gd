@@ -1,4 +1,8 @@
 extends Node2D
+var intro_active: bool = true
+var intro_overlay: ColorRect
+var intro_label: RichTextLabel
+var intro_balls: Array[Dictionary] = []
 const PLAYER_SCENE: PackedScene = preload("res://Player.tscn")
 const GHOST_SCENE: PackedScene = preload("res://Enemy.tscn")
 const BABY_SCENE: PackedScene = preload("res://BabyEnemy.tscn")
@@ -22,6 +26,7 @@ func _ready() -> void:
 	_create_menu_art(screen)
 	randomize()
 	ball_spawn_timer = randf_range(2.0, 5.0)
+	call_deferred("_play_opening_cutscene")
 
 func _create_background(screen: Vector2) -> void:
 	var source: Node = PLAYER_SCENE.instantiate()
@@ -249,7 +254,10 @@ func _spawn_menu_balls(screen: Vector2) -> void:
 		})
 
 func _process(delta: float) -> void:
-	_update_menu_balls(delta)
+	if intro_active:
+		_update_intro_balls(delta)
+	else:
+		_update_menu_balls(delta)
 	for child in get_children():
 		if not child.name.ends_with("Shadow"):
 			continue
@@ -264,6 +272,8 @@ func _process(delta: float) -> void:
 			child.flip_h = source.flip_h
 
 func _input(event: InputEvent) -> void:
+	if intro_active:
+		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			var texture: Texture2D = play_button.sprite_frames.get_frame_texture(
@@ -404,3 +414,206 @@ func _update_menu_balls(delta: float) -> void:
 		data["velocity"] = velocity
 		data["radius"] = radius
 		menu_balls[i] = data
+
+func _create_intro_overlay() -> void:
+	intro_overlay = ColorRect.new()
+	intro_overlay.name = "OpeningCutscene"
+	intro_overlay.color = Color.WHITE
+	intro_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	intro_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	intro_overlay.z_index = 100
+	add_child(intro_overlay)
+	intro_label = RichTextLabel.new()
+	intro_label.name = "IntroText"
+	intro_label.bbcode_enabled = true
+	intro_label.scroll_active = false
+	intro_label.fit_content = false
+	intro_label.selection_enabled = false
+	intro_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	intro_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	intro_label.offset_left = 65
+	intro_label.offset_right = -65
+	intro_label.offset_top = 45
+	intro_label.offset_bottom = -45
+	intro_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	intro_label.add_theme_font_size_override("normal_font_size", 48)
+	intro_label.add_theme_color_override("default_color", Color.BLACK)
+	intro_label.z_index = 2
+	intro_overlay.add_child(intro_label)
+
+func _show_intro_line(
+	message: String,
+	type_speed: float = 0.045,
+	hold_time: float = 1.3
+) -> void:
+	intro_label.text = message
+	intro_label.visible_characters = 0
+	var total_characters: int = intro_label.get_total_character_count()
+	for i in range(total_characters):
+		intro_label.visible_characters = i + 1
+		await get_tree().create_timer(type_speed).timeout
+	await get_tree().create_timer(hold_time).timeout
+
+func _play_opening_cutscene() -> void:
+	_create_intro_overlay()
+	await _show_intro_line(
+		"[wave amp=22 freq=5][b]HEY PLAYER!![/b][/wave]",
+		0.075,
+		1.5
+	)
+	await _show_intro_line(
+		"[rainbow freq=1.0 sat=0.9 val=1.0][wave amp=15 freq=3][b]WELCOME TO THE AMAZING DIGITAL[/b][/wave][/rainbow]",
+		0.045,
+		1.8
+	)
+	await _show_intro_line("...", 0.4, 1.5)
+	await _show_intro_line("oh wait my bad", 0.07, 1.3)
+	await _show_intro_line(
+		"[b]Welcome to my game! :D[/b]",
+		0.055,
+		1.5
+	)
+	await _show_intro_line(
+		"But before you play this can you answer one smol question of mine :3",
+		0.035,
+		1.4
+	)
+	await _show_intro_line(
+		"its totally not related to the game js curious",
+		0.045,
+		1.5
+	)
+	await _show_intro_line(
+		"[b]How many ping pong balls are enough ping pong balls?[/b]",
+		0.045,
+		1.8
+	)
+	_replace_intro_balls(10)
+	await _show_intro_line("maybe 10?", 0.13, 2.5)
+	_replace_intro_balls(50)
+	await _show_intro_line("maybe 50?", 0.13, 2.5)
+	_replace_intro_balls(100)
+	await _show_intro_line("a 100 doesn't sound bad either", 0.10, 2.5)
+	_replace_intro_balls(200)
+	await _show_intro_line(
+		"[rainbow freq=1.2 sat=1.0 val=1.0][wave amp=24 freq=5][b]or a frikin whopping 200!![/b][/wave][/rainbow]",
+		0.12,
+		3.5
+	)
+	await _show_intro_line(
+		"CAINEEE wht you doing bruh just let em play the game already :p",
+		0.035,
+		2.0
+	)
+	await _show_intro_line(
+		"oh yea right right...\n[color=#00000088][i]nobody likes me sobbb[/i][/color]",
+		0.075,
+		2.5
+	)
+	await _show_intro_line(
+		"anyways hope you enjoy the game player :3 have a gud gaming time cya and dont forget to leave cool comments and ratings for cute caine to read em when i am bored :3",
+		0.035,
+		2.5
+	)
+	_clear_intro_balls()
+	intro_overlay.queue_free()
+	intro_overlay = null
+	intro_label = null
+	intro_active = false
+
+func _replace_intro_balls(amount: int) -> void:
+	_clear_intro_balls()
+	var screen: Vector2 = get_viewport_rect().size
+	for i in range(amount):
+		var ball: Area2D = BALL_SCENE.instantiate() as Area2D
+		ball.set_script(null)
+		ball.monitoring = false
+		ball.monitorable = false
+		ball.collision_layer = 0
+		ball.collision_mask = 0
+		var ball_scale: float = randf_range(0.35, 0.55)
+		ball.scale = Vector2.ONE * ball_scale
+		ball.z_index = 101
+		var side: int = randi_range(0, 3)
+		var spawn_position: Vector2
+		match side:
+			0:
+				spawn_position = Vector2(
+					-65,
+					randf_range(0, screen.y)
+				)
+			1:
+				spawn_position = Vector2(
+					screen.x + 65,
+					randf_range(0, screen.y)
+				)
+			2:
+				spawn_position = Vector2(
+					randf_range(0, screen.x),
+					-65
+				)
+			3:
+				spawn_position = Vector2(
+					randf_range(0, screen.x),
+					screen.y + 65
+				)
+		ball.global_position = spawn_position
+		add_child(ball)
+		var destination := Vector2(
+			randf_range(screen.x * 0.1, screen.x * 0.9),
+			randf_range(screen.y * 0.1, screen.y * 0.9)
+		)
+		var direction: Vector2 = (
+			destination - spawn_position
+		).normalized()
+		var speed: float = randf_range(180.0, 330.0)
+		intro_balls.append({
+			"node": ball,
+			"velocity": direction * speed,
+			"rotation_speed": randf_range(-5.0, 5.0)
+		})
+
+func _clear_intro_balls() -> void:
+	for data in intro_balls:
+		var ball: Node = data["node"]
+		if is_instance_valid(ball):
+			ball.queue_free()
+	intro_balls.clear()
+
+func _grow_intro_ball(ball: Node2D) -> void:
+	var new_scale: float = minf(ball.scale.x * 1.06, 2.2)
+	ball.scale = Vector2.ONE * new_scale
+
+func _update_intro_balls(delta: float) -> void:
+	var screen: Vector2 = get_viewport_rect().size
+	for i in range(intro_balls.size()):
+		var data: Dictionary = intro_balls[i]
+		var ball: Area2D = data["node"]
+		if not is_instance_valid(ball):
+			continue
+		var velocity: Vector2 = data["velocity"]
+		var radius: float = 8.0 * ball.scale.x
+		ball.global_position += velocity * delta
+		ball.rotation += data["rotation_speed"] * delta
+		if ball.global_position.x < radius and velocity.x < 0.0:
+			ball.global_position.x = radius
+			velocity.x = absf(velocity.x)
+			_grow_intro_ball(ball)
+		elif ball.global_position.x > screen.x - radius and velocity.x > 0.0:
+			ball.global_position.x = screen.x - radius
+			velocity.x = -absf(velocity.x)
+			_grow_intro_ball(ball)
+		if ball.global_position.y < radius and velocity.y < 0.0:
+			ball.global_position.y = radius
+			velocity.y = absf(velocity.y)
+			_grow_intro_ball(ball)
+		elif ball.global_position.y > screen.y - radius and velocity.y > 0.0:
+			ball.global_position.y = screen.y - radius
+			velocity.y = -absf(velocity.y)
+			_grow_intro_ball(ball)
+		var ball_shadow: Sprite2D = ball.get_node("Shadow")
+		ball_shadow.global_position = ball.global_position + Vector2(2, 3)
+		ball_shadow.global_rotation = 0.0
+		data["velocity"] = velocity
+		intro_balls[i] = data
