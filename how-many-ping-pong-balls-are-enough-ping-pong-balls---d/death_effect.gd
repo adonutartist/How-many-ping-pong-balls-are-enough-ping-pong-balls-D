@@ -29,6 +29,17 @@ func _ready() -> void:
 	add_to_group("death_effects")
 	z_index = -1
 	var variant := randi_range(0, FIRE_TEXTURES.size() - 1)
+	match variant:
+		0:
+			SoundManager.play_sfx("bloodsplosion")
+		1:
+			SoundManager.play_sfx("cherry")
+		2:
+			SoundManager.play_sfx("nut_explode")
+		3:
+			SoundManager.play_sfx("skeleton_explosion")
+		4:
+			SoundManager.play_sfx("sticky_boom")
 	splatter_sprite = Sprite2D.new()
 	splatter_sprite.texture = SPLATTER_TEXTURE
 	splatter_sprite.region_enabled = true

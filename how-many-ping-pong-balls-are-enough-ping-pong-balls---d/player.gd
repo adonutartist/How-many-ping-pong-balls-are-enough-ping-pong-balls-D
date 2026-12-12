@@ -317,6 +317,7 @@ func shoot() -> void:
 		gun_pivot.global_rotation
 	)
 	ball.set_direction(shoot_direction)
+	SoundManager.play_sfx("shoot")
 	current_ammo -= 1
 	if current_ammo <= 0:
 		start_reload()
@@ -341,6 +342,7 @@ func start_reload() -> void:
 	$GunPivot/GunShadow.visible = false
 	$GunPivot/GunSpinShadow.visible = true
 	is_reloading = true
+	SoundManager.play_sfx("reload")
 	reload_timer = reload_duration
 	gun.visible = false
 	gun_spin.visible = true
@@ -494,6 +496,7 @@ func spawn_enemy() -> void:
 	enemy.target = self
 
 func _ready() -> void:
+	SoundManager.play_music("GameTheme.ogg", -15.0)
 	sprite.animation_finished.connect(_on_animated_sprite_2d_animation_finished)
 	add_to_group("player")
 	epic_front.atlas = preload("res://EpicCard.png")
@@ -562,6 +565,7 @@ func take_player_damage(amount: int) -> void:
 		else:
 			update_health_ui()
 		return
+	SoundManager.play_sfx("player_hit")
 	current_health -= amount
 	health_hits_since_shield += 1
 	if current_health > 0:
@@ -577,6 +581,7 @@ func take_player_damage(amount: int) -> void:
 
 func activate_shield() -> void:
 	shield_active = true
+	SoundManager.play_sfx("shield")
 	current_shield = max_shield
 	shield_timer = shield_duration
 	health_hits_since_shield = 0
@@ -599,6 +604,7 @@ func end_shield() -> void:
 	if not shield_active:
 		return
 	shield_active = false
+	SoundManager.play_sfx("shield_break")
 	current_shield = 0
 	shield_timer = 0.0
 	update_health_ui()
@@ -699,6 +705,7 @@ func record_enemy_kill() -> void:
 	enemies_killed += 1
 
 func collect_donut(amount: int = 1) -> void:
+	SoundManager.play_sfx("donut_pick")
 	total_donuts_collected += amount
 	pending_donuts += amount
 	if not level_up_active:
@@ -830,6 +837,7 @@ func open_level_up() -> void:
 		card.add_child(upgrade_info)
 		card.set_meta("upgrade_info", upgrade_info)
 		card.gui_input.connect(_on_upgrade_card_input.bind(i))
+		card.mouse_entered.connect(_on_upgrade_card_hover.bind(i))
 		level_up_ui.add_child(card)
 		upgrade_cards.append(card)
 		upgrade_card_flipped.append(false)
@@ -861,6 +869,7 @@ func _on_upgrade_card_input(event: InputEvent, index: int) -> void:
 			if not upgrade_card_flipped[index]:
 				flip_upgrade_card(index)
 			else:
+				SoundManager.play_sfx("card_hover")
 				dragged_upgrade_card = upgrade_cards[index]
 				dragged_card_index = index
 				drag_offset = dragged_upgrade_card.global_position - event.global_position
@@ -877,6 +886,7 @@ func flip_upgrade_card(index: int) -> void:
 		return
 	card_flip_animating[index] = true
 	upgrade_card_flipped[index] = true
+	SoundManager.play_sfx("card_pick")
 	var card := upgrade_cards[index]
 	var card_art: TextureRect = card.get_meta("card_art")
 	var card_shadow: TextureRect = card.get_meta("card_shadow")
@@ -910,6 +920,7 @@ func finish_upgrade_card_drag(mouse_position: Vector2) -> void:
 	dragged_card_index = -1
 	card.z_index = 0
 	if upgrade_gun_area.get_global_rect().has_point(mouse_position):
+		SoundManager.play_sfx("card_hover")
 		choose_upgrade_card(index)
 	else:
 		card.position = card_original_positions[index]
@@ -1388,6 +1399,7 @@ func show_death_screen() -> void:
 	if death_screen_started:
 		return
 	death_screen_started = true
+	SoundManager.play_sfx("highscore")
 	get_tree().paused = true
 	var screen := get_viewport_rect().size
 	var center_y := screen.y * 0.5
@@ -1595,3 +1607,12 @@ func _end_run_from_pause() -> void:
 	pause_animation_timer = null
 	get_tree().paused = false
 	die()
+
+func _on_upgrade_card_hover(index: int) -> void:
+	if not level_up_active:
+		return
+	if index < 0 or index >= upgrade_card_flipped.size():
+		return
+	if not upgrade_card_flipped[index]:
+		return
+	SoundManager.play_sfx("card_hover")

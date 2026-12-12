@@ -57,6 +57,7 @@ func _physics_process(delta: float) -> void:
 		query.exclude = [get_rid()]
 		var hit := get_world_2d().direct_space_state.intersect_ray(query)
 		if not hit.is_empty():
+			SoundManager.play_sfx("ball_hit")
 			var wall_normal: Vector2 = hit["normal"]
 			global_position = hit["position"] + wall_normal * 6.0
 			direction = direction.bounce(wall_normal).normalized()
@@ -95,6 +96,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if not body.has_method("take_damage"):
 		return
 	body.take_damage(damage, global_position, triggers_ballplosion)
+	SoundManager.play_sfx("ball_hit")
 	if enemy_ricochet and remaining_bounces > 0:
 		remaining_bounces -= 1
 		var bounce_normal := global_position - body.global_position

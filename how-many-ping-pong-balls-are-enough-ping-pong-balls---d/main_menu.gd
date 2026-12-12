@@ -22,6 +22,7 @@ var title_display: AnimatedSprite2D
 var nemo_display: Sprite2D
 
 func _ready() -> void:
+	SoundManager.play_music("MenuTheme.ogg", -15.0)
 	var screen: Vector2 = get_viewport_rect().size
 	_create_background(screen)
 	_create_campfire(screen)
@@ -294,6 +295,7 @@ func _input(event: InputEvent) -> void:
 				button_size
 			)
 			if button_rect.has_point(event.position):
+				SoundManager.play_sfx("click")
 				get_tree().change_scene_to_packed(PLAYER_SCENE)
 
 func _grow_menu_ball(ball: Node2D) -> void:

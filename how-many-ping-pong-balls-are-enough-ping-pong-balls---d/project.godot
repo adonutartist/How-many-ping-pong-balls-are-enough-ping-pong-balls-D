@@ -13,12 +13,16 @@ config_version=5
 config/name="How many ping pong balls are enough ping pong balls? :D"
 run/main_scene="uid://cwojqcyub46vr"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.041426383, 0.77641624, 0.99649733, 1)
+boot_splash/image="uid://3oyshn58po7w"
+config/icon="uid://3oyshn58po7w"
+boot_splash/minimum_display_time=1000
 
 [autoload]
 
 UniversalCursor="*uid://cl6hg4hrsegie"
 EnemyTargetManager="*uid://dcdnnt0vg8bad"
+SoundManager="*uid://x3stn55b78e5"
 
 [display]
 

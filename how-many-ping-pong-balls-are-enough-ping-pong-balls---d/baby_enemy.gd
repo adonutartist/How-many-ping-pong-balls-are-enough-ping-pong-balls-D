@@ -164,6 +164,7 @@ func take_damage(
 	allow_ballplosion: bool = true
 ) -> void:
 	health -= amount
+	SoundManager.play_sfx("baby_hit")
 	var direction := (global_position - hit_position).normalized()
 	if direction == Vector2.ZERO:
 		direction = Vector2.RIGHT
@@ -171,6 +172,7 @@ func take_damage(
 	hurt_timer = 0.25
 	sprite.play("hurt")
 	if health <= 0:
+		SoundManager.play_sfx("baby_die")
 		if is_instance_valid(target) and target.has_method("record_enemy_kill"):
 			target.record_enemy_kill()
 		var death_position := global_position

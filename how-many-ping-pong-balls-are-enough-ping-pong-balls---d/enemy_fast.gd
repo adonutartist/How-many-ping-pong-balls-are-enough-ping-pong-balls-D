@@ -84,6 +84,7 @@ func take_damage(
 	allow_ballplosion: bool = true
 ) -> void:
 	health -= amount
+	SoundManager.play_sfx("cat_hit")
 	var knockback_direction := (
 		global_position - hit_position
 	).normalized()
@@ -92,6 +93,7 @@ func take_damage(
 	sprite.speed_scale = 1.0
 	sprite.play("hurt")
 	if health <= 0:
+		SoundManager.play_sfx("cat_death")
 		if is_instance_valid(target) and target.has_method("record_enemy_kill"):
 			target.record_enemy_kill()
 		var death_position := global_position
