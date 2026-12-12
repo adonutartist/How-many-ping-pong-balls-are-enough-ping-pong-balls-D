@@ -65,6 +65,27 @@ var upgrade_cards: Array[Panel] = []
 var upgrade_card_flipped: Array[bool] = []
 var dragged_upgrade_card: Panel
 var dragged_card_index: int = -1
+var pause_active: bool = false
+var pause_button: TextureButton
+var pause_overlay: Control
+var pause_play_button: TextureButton
+var pause_animation_timer: Timer
+var pause_play_frames: Array[AtlasTexture] = []
+var pause_play_frame_index: int = 0
+var pause_messages: Array[String] = [
+	"why did you pause babe?",
+	"the balls were on a roll...",
+	"the enemies are getting suspicious.",
+	"strategic timeout or panic timeout?",
+	"the donuts aren't going to collect themselves.",
+	"you paused the game, not the consequences.",
+	"even chaos needs a little break.",
+	"the arena is judging you.",
+	"all that bouncing and now you need a break?",
+	"the swarm misses you already.",
+	" don't take a breath. the chaos can't wait.",
+	"press play when you're done negotiating."
+]
 var drag_offset: Vector2 = Vector2.ZERO
 var card_original_positions: Array[Vector2] = []
 var card_pairs: Array[Dictionary] = [
@@ -187,6 +208,8 @@ func die() -> void:
 	gun_spin.visible = false
 	$GunPivot/GunShadow.visible = false
 	$GunPivot/GunSpinShadow.visible = false
+	if is_instance_valid(pause_button):
+		pause_button.visible = false
 	sprite.play("death")
 
 func _on_animated_sprite_2d_animation_finished() -> void:
@@ -455,6 +478,7 @@ func _ready() -> void:
 	current_health = max_health
 	current_shield = 0
 	setup_health_ui()
+	setup_pause_button()
 	update_health_ui()
 	shield_sprite.animation_finished.connect(_on_shield_animation_finished)
 
@@ -664,6 +688,7 @@ func update_donut_ui() -> void:
 
 func open_level_up() -> void:
 	level_up_active = true
+	pause_button.visible = false
 	get_tree().paused = true
 	level_up_ui = Control.new()
 	level_up_ui.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -885,6 +910,7 @@ func choose_upgrade_card(index: int) -> void:
 	card_flip_animating.clear()
 	dragged_upgrade_card = null
 	upgrade_gun_area = null
+	pause_button.visible = true
 	get_tree().paused = false
 	process_pending_donuts()
 
@@ -950,3 +976,113 @@ func clamp_spawn_to_arena(pos: Vector2) -> Vector2:
 		$Camera2D.limit_bottom - padding
 	)
 	return pos
+
+func setup_pause_button() -> void:
+	var pause_texture := load("res://pause.png") as Texture2D
+	pause_button = TextureButton.new()
+	pause_button.texture_normal = pause_texture
+	pause_button.ignore_texture_size = true
+	pause_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	pause_button.size = Vector2(50, 50)
+	pause_button.position = Vector2(25, 25)
+	pause_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pause_button.pressed.connect(open_pause_menu)
+	var shadow := TextureRect.new()
+	shadow.texture = pause_texture
+	shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	shadow.size = pause_button.size
+	shadow.position = pause_button.position + Vector2(2.5, 5)
+	shadow.modulate = Color(0, 0, 0, 0.5882353)
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shadow.z_index = -1
+	$HUD.add_child(shadow)
+	$HUD.add_child(pause_button)
+	var frame_one := AtlasTexture.new()
+	frame_one.atlas = load("res://play.png")
+	frame_one.region = Rect2(0, 0, 248, 120)
+	var frame_two := AtlasTexture.new()
+	frame_two.atlas = load("res://play.png")
+	frame_two.region = Rect2(248, 0, 248, 120)
+	pause_play_frames = [frame_one, frame_two]
+
+func open_pause_menu() -> void:
+	if is_dead or level_up_active or pause_active:
+		return
+	pause_active = true
+	pause_button.visible = false
+	get_tree().paused = true
+	pause_overlay = Control.new()
+	pause_overlay.name = "PauseOverlay"
+	pause_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	$HUD.add_child(pause_overlay)
+	var darkness := ColorRect.new()
+	darkness.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	darkness.color = Color(0, 0, 0, 0.8)
+	darkness.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_overlay.add_child(darkness)
+	var message := Label.new()
+	message.text = pause_messages.pick_random()
+	message.position = Vector2(30, get_viewport_rect().size.y / 2.0 - 85)
+	message.size = Vector2(get_viewport_rect().size.x - 60, 55)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message.add_theme_color_override("font_color", Color.WHITE)
+	message.add_theme_color_override("font_shadow_color", Color.BLACK)
+	message.add_theme_constant_override("shadow_offset_x", 3)
+	message.add_theme_constant_override("shadow_offset_y", 3)
+	message.add_theme_font_size_override("font_size", 27)
+	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_overlay.add_child(message)
+	var play_shadow := TextureRect.new()
+	play_shadow.texture = pause_play_frames[0]
+	play_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	play_shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	play_shadow.size = Vector2(124, 60)
+	play_shadow.position = Vector2(
+		get_viewport_rect().size.x / 2.0 - 62 + 2.5,
+		get_viewport_rect().size.y / 2.0 + 5
+	)
+	play_shadow.modulate = Color(0, 0, 0, 0.5882353)
+	play_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_overlay.add_child(play_shadow)
+	pause_play_button = TextureButton.new()
+	pause_play_button.texture_normal = pause_play_frames[0]
+	pause_play_button.ignore_texture_size = true
+	pause_play_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	pause_play_button.size = Vector2(124, 60)
+	pause_play_button.position = Vector2(
+		get_viewport_rect().size.x / 2.0 - 62,
+		get_viewport_rect().size.y / 2.0
+	)
+	pause_play_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pause_play_button.pressed.connect(resume_game)
+	pause_overlay.add_child(pause_play_button)
+	pause_play_frame_index = 0
+	pause_animation_timer = Timer.new()
+	pause_animation_timer.wait_time = 0.35
+	pause_animation_timer.one_shot = false
+	pause_animation_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_animation_timer.timeout.connect(_animate_pause_play)
+	pause_overlay.add_child(pause_animation_timer)
+	pause_animation_timer.start()
+
+func _animate_pause_play() -> void:
+	if not is_instance_valid(pause_play_button):
+		return
+	pause_play_frame_index = 1 - pause_play_frame_index
+	pause_play_button.texture_normal = pause_play_frames[pause_play_frame_index]
+
+func resume_game() -> void:
+	if not pause_active:
+		return
+	pause_active = false
+	pause_overlay.queue_free()
+	pause_overlay = null
+	pause_play_button = null
+	pause_animation_timer = null
+	pause_button.visible = true
+	get_tree().paused = false
