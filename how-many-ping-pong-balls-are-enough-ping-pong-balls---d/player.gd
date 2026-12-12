@@ -72,6 +72,7 @@ var upgrade_card_flipped: Array[bool] = []
 var dragged_upgrade_card: Panel
 var dragged_card_index: int = -1
 var pause_active: bool = false
+var tutorial_overlay: Control
 var pause_button: TextureButton
 var pause_overlay: Control
 var pause_play_button: TextureButton
@@ -491,6 +492,7 @@ func _ready() -> void:
 	current_shield = 0
 	setup_health_ui()
 	setup_pause_button()
+	open_tutorial()
 	update_health_ui()
 	shield_sprite.animation_finished.connect(_on_shield_animation_finished)
 
@@ -1164,3 +1166,136 @@ func play_player_hit_feedback() -> void:
 		hit_flash_tween.tween_property(
 			sprite, "modulate", Color.WHITE, 0.09
 		)
+
+func open_tutorial() -> void:
+	get_tree().paused = true
+	tutorial_overlay = Control.new()
+	tutorial_overlay.name = "TutorialOverlay"
+	tutorial_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	tutorial_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tutorial_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	$HUD.add_child(tutorial_overlay)
+	var shadow_color := Color(0, 0, 0, 0.5882353)
+	var shadow_offset := Vector2(2, 4)
+	var darkness := ColorRect.new()
+	darkness.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	darkness.color = Color(0, 0, 0, 0.85)
+	darkness.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tutorial_overlay.add_child(darkness)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tutorial_overlay.add_child(center)
+	var content := VBoxContainer.new()
+	content.custom_minimum_size = Vector2(900, 440)
+	content.add_theme_constant_override("separation", 35)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(content)
+	var add_shadowed_label := func(parent: Control, label_text: String, font_size: int, color: Color = Color.WHITE) -> Label:
+		var label := Label.new()
+		label.text = label_text
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", font_size)
+		label.add_theme_color_override("font_color", color)
+		label.add_theme_color_override("font_shadow_color", shadow_color)
+		label.add_theme_constant_override("shadow_offset_x", 2)
+		label.add_theme_constant_override("shadow_offset_y", 4)
+		parent.add_child(label)
+		return label
+	var heading: Label = add_shadowed_label.call(content, "HOW TO PLAY", 42)
+	heading.custom_minimum_size.y = 55
+	var instructions := HBoxContainer.new()
+	instructions.alignment = BoxContainer.ALIGNMENT_CENTER
+	instructions.add_theme_constant_override("separation", 65)
+	instructions.custom_minimum_size.y = 285
+	content.add_child(instructions)
+	var sheet := load("res://Sprite-0002.png") as Texture2D
+	var wasd_atlas := AtlasTexture.new()
+	wasd_atlas.atlas = sheet
+	wasd_atlas.region = Rect2(0, 0, 72, 64)
+	var roll_atlas := AtlasTexture.new()
+	roll_atlas.atlas = sheet
+	roll_atlas.region = Rect2(72, 0, 72, 64)
+	var mouse_texture := load("res://mouse_left.png") as Texture2D
+	var column_width := 210.0
+	var image_height := 150.0
+	var movement := VBoxContainer.new()
+	movement.custom_minimum_size = Vector2(column_width, 250)
+	movement.alignment = BoxContainer.ALIGNMENT_BEGIN
+	movement.add_theme_constant_override("separation", 12)
+	movement.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	instructions.add_child(movement)
+	var movement_image := TextureRect.new()
+	movement_image.texture = wasd_atlas
+	movement_image.custom_minimum_size = Vector2(column_width, image_height)
+	movement_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	movement_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	movement_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	movement.add_child(movement_image)
+	var movement_label: Label = add_shadowed_label.call(movement, "WASD to move", 23)
+	movement_label.custom_minimum_size.y = 38
+	var rolling := VBoxContainer.new()
+	rolling.custom_minimum_size = Vector2(column_width, 250)
+	rolling.alignment = BoxContainer.ALIGNMENT_BEGIN
+	rolling.add_theme_constant_override("separation", 12)
+	rolling.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	instructions.add_child(rolling)
+	var roll_image := TextureRect.new()
+	roll_image.texture = roll_atlas
+	roll_image.custom_minimum_size = Vector2(column_width, image_height)
+	roll_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	roll_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	roll_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rolling.add_child(roll_image)
+	var roll_label: Label = add_shadowed_label.call(rolling, "SPACE to roll", 23)
+	roll_label.custom_minimum_size.y = 38
+	var roll_note: Label = add_shadowed_label.call(
+		rolling,
+		"Note: Rolling has i-frames!\nDodge enemies with it.",
+		16,
+		Color(0.7, 0.85, 1.0)
+	)
+	roll_note.custom_minimum_size.y = 55
+	var shooting := VBoxContainer.new()
+	shooting.custom_minimum_size = Vector2(column_width, 250)
+	shooting.alignment = BoxContainer.ALIGNMENT_BEGIN
+	shooting.add_theme_constant_override("separation", 12)
+	shooting.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	instructions.add_child(shooting)
+	var mouse_image := TextureRect.new()
+	mouse_image.texture = mouse_texture
+	mouse_image.custom_minimum_size = Vector2(column_width, image_height)
+	mouse_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mouse_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mouse_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shooting.add_child(mouse_image)
+	var shoot_label: Label = add_shadowed_label.call(shooting, "Left click to shoot", 21)
+	shoot_label.custom_minimum_size.y = 38
+	var shoot_note: Label = add_shadowed_label.call(
+		shooting,
+		"Hold left click to\nkeep shooting!",
+		16,
+		Color(0.7, 0.85, 1.0)
+	)
+	shoot_note.custom_minimum_size.y = 55
+	var footer: Label = add_shadowed_label.call(
+		content,
+		"CLICK ANYWHERE TO BEGIN",
+		19,
+		Color(1.0, 0.85, 0.4)
+	)
+	footer.custom_minimum_size.y = 45
+	tutorial_overlay.gui_input.connect(_on_tutorial_input)
+
+func _on_tutorial_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			close_tutorial()
+
+func close_tutorial() -> void:
+	if not is_instance_valid(tutorial_overlay):
+		return
+	tutorial_overlay.queue_free()
+	tutorial_overlay = null
+	get_tree().paused = false
