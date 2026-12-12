@@ -1268,7 +1268,7 @@ func open_tutorial() -> void:
 	roll_label.custom_minimum_size.y = 38
 	var roll_note: Label = add_shadowed_label.call(
 		rolling,
-		"Note: Rolling has i-frames!\nDodge enemies with it.",
+		"Note: Rolling has i frames!\nDodge enemies with it.",
 		16,
 		Color(0.7, 0.85, 1.0)
 	)

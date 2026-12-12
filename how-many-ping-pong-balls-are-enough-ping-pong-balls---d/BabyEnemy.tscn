@@ -73,7 +73,7 @@ animations = [{
 }]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_txj4k"]
-radius = 11.7046995
+radius = 15.350081
 
 [node name="BabyEnemy" type="CharacterBody2D" unique_id=1279198361 groups=["enemies"]]
 scale = Vector2(4, 4)
@@ -81,9 +81,7 @@ script = ExtResource("1_6eei8")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2034409200]
 sprite_frames = SubResource("SpriteFrames_txj4k")
-animation = &"hurt"
-frame = 1
-frame_progress = 1.0
+animation = &"walk"
 
 [node name="Shadow" type="AnimatedSprite2D" parent="AnimatedSprite2D" unique_id=516579230]
 modulate = Color(0, 0, 0, 0.5882353)
@@ -93,4 +91,5 @@ sprite_frames = SubResource("SpriteFrames_txj4k")
 animation = &"walk"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=748713756]
+position = Vector2(0, -1.25)
 shape = SubResource("CircleShape2D_txj4k")

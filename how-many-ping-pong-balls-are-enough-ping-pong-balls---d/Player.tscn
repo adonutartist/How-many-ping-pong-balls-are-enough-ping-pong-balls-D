@@ -272,10 +272,10 @@ scale = Vector2(1.8, 1.8)
 texture = SubResource("AtlasTexture_4ffog")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1060679541]
-limit_left = -1944
-limit_top = -1138
-limit_right = 2175
-limit_bottom = 1323
+limit_left = -3888
+limit_top = -2276
+limit_right = 4350
+limit_bottom = 2646
 position_smoothing_enabled = true
 
 [node name="DashParticles" type="GPUParticles2D" parent="." unique_id=276254288]

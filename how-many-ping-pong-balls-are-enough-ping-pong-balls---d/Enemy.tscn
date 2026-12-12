@@ -59,7 +59,7 @@ animations = [{
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_txj4k"]
-radius = 12.0
+radius = 17.499998
 height = 41.0
 
 [node name="Enemy" type="CharacterBody2D" unique_id=1056767787 groups=["enemies"]]
@@ -68,7 +68,7 @@ script = ExtResource("1_s7bn3")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2079460275]
 sprite_frames = SubResource("SpriteFrames_txj4k")
-animation = &"hurt"
+animation = &"move"
 
 [node name="Shadow" type="AnimatedSprite2D" parent="AnimatedSprite2D" unique_id=727783291]
 modulate = Color(0, 0, 0, 0.5882353)
