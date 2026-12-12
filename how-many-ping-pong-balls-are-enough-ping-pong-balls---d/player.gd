@@ -320,14 +320,14 @@ func get_wave_spawn_interval() -> float:
 	if upgrade_level < 4:
 		return 1.3
 	elif upgrade_level < 8:
-		return 1.0
+		return 0.9
 	elif upgrade_level < 13:
-		return 0.75
+		return 0.65
 	elif upgrade_level < 18:
-		return 0.6
-	elif upgrade_level < 25:
 		return 0.45
-	return 0.35
+	elif upgrade_level < 25:
+		return 0.32
+	return 0.25
 
 func spawn_wave_enemy() -> void:
 	var enemy_count := 3
@@ -335,36 +335,37 @@ func spawn_wave_enemy() -> void:
 	var baby_chance := 0.0
 	var burst_chance := 0.0
 	if upgrade_level >= 4:
-		enemy_count = 4
-		fast_chance = 20.0
-		burst_chance = 10.0
-	if upgrade_level >= 8:
-		enemy_count = 6
+		enemy_count = 5
 		fast_chance = 25.0
 		baby_chance = 10.0
 		burst_chance = 20.0
-	if upgrade_level >= 13:
-		enemy_count = 8
+	if upgrade_level >= 8:
+		enemy_count = 7
 		fast_chance = 30.0
-		baby_chance = 15.0
-		burst_chance = 30.0
-	if upgrade_level >= 18:
+		baby_chance = 30.0
+		burst_chance = 35.0
+	if upgrade_level >= 13:
 		enemy_count = 10
 		fast_chance = 35.0
-		baby_chance = 20.0
-		burst_chance = 40.0
-	if upgrade_level >= 25:
-		enemy_count = 13
-		fast_chance = 40.0
-		baby_chance = 25.0
+		baby_chance = 45.0
 		burst_chance = 50.0
+	if upgrade_level >= 18:
+		enemy_count = 12
+		fast_chance = 35.0
+		baby_chance = 55.0
+		burst_chance = 60.0
+	if upgrade_level >= 25:
+		enemy_count = 15
+		fast_chance = 35.0
+		baby_chance = 60.0
+		burst_chance = 70.0
 	var enemy_cap := 100
 	var current_count := get_tree().get_nodes_in_group("enemies").size()
 	if current_count >= enemy_cap:
 		return
 	if randf() * 100.0 < burst_chance:
 		enemy_count += randi_range(3, 6)
-	enemy_count = mini(enemy_count, 16)
+	enemy_count = mini(enemy_count, 18)
 	for i in range(enemy_count):
 		current_count = get_tree().get_nodes_in_group("enemies").size()
 		if current_count >= enemy_cap:
@@ -380,29 +381,29 @@ func spawn_wave_enemy() -> void:
 func spawn_chaos_burst() -> void:
 	if upgrade_level < 4:
 		return
-	var burst_chance := 8.0
-	var burst_size := 4
+	var burst_chance := 20.0
+	var burst_size := 5
 	if upgrade_level >= 8:
-		burst_chance = 12.0
-		burst_size = 5
-	if upgrade_level >= 13:
-		burst_chance = 18.0
+		burst_chance = 35.0
 		burst_size = 7
-	if upgrade_level >= 18:
-		burst_chance = 22.0
+	if upgrade_level >= 13:
+		burst_chance = 50.0
 		burst_size = 9
+	if upgrade_level >= 18:
+		burst_chance = 60.0
+		burst_size = 12
 	if upgrade_level >= 25:
-		burst_chance = 28.0
-		burst_size = 10
+		burst_chance = 70.0
+		burst_size = 14
 	if randf() * 100.0 >= burst_chance:
 		return
 	for i in range(randi_range(3, burst_size)):
 		if get_tree().get_nodes_in_group("enemies").size() >= 100:
 			break
 		var roll := randf()
-		if roll < 0.35:
+		if roll < 0.15:
 			spawn_enemy()
-		elif roll < 0.75:
+		elif roll < 0.55:
 			spawn_fast_enemy()
 		else:
 			spawn_baby_enemy()
@@ -438,6 +439,7 @@ func spawn_enemy() -> void:
 				half_size.x + enemy_spawn_margin,
 				randf_range(-half_size.y, half_size.y)
 			)
+	spawn_position = clamp_spawn_to_arena(spawn_position)
 	enemy.global_position = spawn_position
 	enemy.target = self
 
@@ -487,6 +489,7 @@ func spawn_fast_enemy() -> void:
 				half_size.x + enemy_spawn_margin,
 				randf_range(-half_size.y, half_size.y)
 			)
+	spawn_position = clamp_spawn_to_arena(spawn_position)
 	enemy.global_position = spawn_position
 	enemy.target = self
 
@@ -888,14 +891,16 @@ func spawn_baby_enemy() -> void:
 	if baby_enemy_scene == null:
 		return
 	var baby_enemy_cap := 3
-	if upgrade_level >= 8:
+	if upgrade_level >= 4:
 		baby_enemy_cap = 8
+	if upgrade_level >= 8:
+		baby_enemy_cap = 16
 	if upgrade_level >= 13:
-		baby_enemy_cap = 14
+		baby_enemy_cap = 24
 	if upgrade_level >= 18:
-		baby_enemy_cap = 20
+		baby_enemy_cap = 32
 	if upgrade_level >= 25:
-		baby_enemy_cap = 28
+		baby_enemy_cap = 40
 	if get_tree().get_nodes_in_group("baby_enemies").size() >= baby_enemy_cap:
 		return
 	var enemy = baby_enemy_scene.instantiate()
@@ -925,5 +930,22 @@ func spawn_baby_enemy() -> void:
 				half_size.x + enemy_spawn_margin,
 				randf_range(-half_size.y, half_size.y)
 			)
+	var padding := 100.0
+	spawn_position.x = clampf(spawn_position.x, $Camera2D.limit_left + padding, $Camera2D.limit_right - padding)
+	spawn_position.y = clampf(spawn_position.y, $Camera2D.limit_top + padding, $Camera2D.limit_bottom - padding)
 	enemy.global_position = spawn_position
 	enemy.set_target(self)
+
+func clamp_spawn_to_arena(pos: Vector2) -> Vector2:
+	var padding := 80.0
+	pos.x = clampf(
+		pos.x,
+		$Camera2D.limit_left + padding,
+		$Camera2D.limit_right - padding
+	)
+	pos.y = clampf(
+		pos.y,
+		$Camera2D.limit_top + padding,
+		$Camera2D.limit_bottom - padding
+	)
+	return pos
