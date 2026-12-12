@@ -1,9 +1,10 @@
 extends Node2D
+static var intro_played_this_session: bool = false
 var intro_active: bool = true
 var intro_overlay: ColorRect
 var intro_layer: CanvasLayer
 var intro_label: RichTextLabel
-const INTRO_SAVE_PATH: String = "user://intro.cfg"
+var intro_shadow_label: RichTextLabel
 var intro_balls: Array[Dictionary] = []
 const PLAYER_SCENE: PackedScene = preload("res://Player.tscn")
 const GHOST_SCENE: PackedScene = preload("res://Enemy.tscn")
@@ -28,13 +29,12 @@ func _ready() -> void:
 	_create_menu_art(screen)
 	randomize()
 	ball_spawn_timer = randf_range(2.0, 5.0)
-	var config := ConfigFile.new()
-	var error := config.load(INTRO_SAVE_PATH)
-	if error == OK and config.get_value("intro", "completed", false):
-		intro_active = false
-	else:
+	if not intro_played_this_session:
+		intro_played_this_session = true
 		intro_active = true
 		call_deferred("_play_opening_cutscene")
+	else:
+		intro_active = false
 
 func _create_background(screen: Vector2) -> void:
 	var source: Node = PLAYER_SCENE.instantiate()
@@ -455,6 +455,15 @@ func _create_intro_overlay() -> void:
 	intro_label.add_theme_font_size_override("bold_italics_font_size", 48)
 	intro_label.add_theme_color_override("default_color", Color.BLACK)
 	intro_label.z_index = 2
+	intro_shadow_label = intro_label.duplicate() as RichTextLabel
+	intro_shadow_label.name = "IntroTextShadow"
+	intro_shadow_label.offset_left += 1
+	intro_shadow_label.offset_right += 1
+	intro_shadow_label.offset_top += 2
+	intro_shadow_label.offset_bottom += 2
+	intro_shadow_label.modulate = Color(0.0, 0.0, 0.0, 0.55)
+	intro_shadow_label.z_index = 1
+	intro_overlay.add_child(intro_shadow_label)
 	intro_overlay.add_child(intro_label)
 
 func _show_intro_line(
@@ -463,30 +472,37 @@ func _show_intro_line(
 	hold_time: float = 1.3
 ) -> void:
 	intro_label.text = message
+	intro_shadow_label.visible = not message.contains("nobody likes me sobbb")
+	intro_shadow_label.text = message
 	await get_tree().process_frame
 	intro_label.visible_characters = 0
+	intro_shadow_label.visible_characters = 0
 	var total_characters: int = intro_label.get_total_character_count()
 	for i in range(total_characters):
 		intro_label.visible_characters = i + 1
+		intro_shadow_label.visible_characters = mini(
+			i + 1,
+			intro_shadow_label.get_total_character_count()
+		)
 		await get_tree().create_timer(type_speed).timeout
 	await get_tree().create_timer(hold_time).timeout
 
 func _play_opening_cutscene() -> void:
 	_create_intro_overlay()
 	await _show_intro_line(
-		"[wave amp=22 freq=5][b]HEY PLAYER!![/b][/wave]",
+		"[wave amp=22 freq=5]HEY PLAYER!![/wave]",
 		0.075,
 		1.5
 	)
 	await _show_intro_line(
-		"[rainbow freq=1.0 sat=0.9 val=1.0][wave amp=15 freq=3][b]WELCOME TO THE AMAZING DIGITAL[/b][/wave][/rainbow]",
+		"[rainbow freq=1.0 sat=0.9 val=1.0][wave amp=15 freq=3]WELCOME TO THE AMAZING DIGITAL[/wave][/rainbow]",
 		0.045,
 		1.8
 	)
 	await _show_intro_line("...", 0.4, 1.5)
 	await _show_intro_line("oh wait my bad", 0.07, 1.3)
 	await _show_intro_line(
-		"[b]Welcome to my game! :D[/b]",
+		"Welcome to my game! :D",
 		0.055,
 		1.5
 	)
@@ -501,7 +517,7 @@ func _play_opening_cutscene() -> void:
 		1.5
 	)
 	await _show_intro_line(
-		"[b]How many ping pong balls are enough ping pong balls?[/b]",
+		"How many ping pong balls are enough ping pong balls?",
 		0.045,
 		1.8
 	)
@@ -513,7 +529,7 @@ func _play_opening_cutscene() -> void:
 	await _show_intro_line("a 100 doesn't sound bad either", 0.10, 5.0)
 	_replace_intro_balls(200)
 	await _show_intro_line(
-		"[rainbow freq=1.2 sat=1.0 val=1.0][wave amp=24 freq=5][b]or a frikin whopping 200!![/b][/wave][/rainbow]",
+		"[rainbow freq=1.2 sat=1.0 val=1.0][wave amp=24 freq=5]or a frikin whopping 200!![/wave][/rainbow]",
 		0.12,
 		7.0
 	)
@@ -533,9 +549,6 @@ func _play_opening_cutscene() -> void:
 		2.5
 	)
 	_clear_intro_balls()
-	var config := ConfigFile.new()
-	config.set_value("intro", "completed", true)
-	config.save(INTRO_SAVE_PATH)
 	intro_layer.queue_free()
 	intro_layer = null
 	intro_overlay = null

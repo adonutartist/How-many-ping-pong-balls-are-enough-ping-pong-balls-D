@@ -84,6 +84,8 @@ var pause_play_button: TextureButton
 var pause_animation_timer: Timer
 var pause_play_frames: Array[AtlasTexture] = []
 var pause_play_frame_index: int = 0
+var pause_restart_button: TextureButton
+var pause_restart_frames: Array[AtlasTexture] = []
 var pause_messages: Array[String] = [
 	"why did you pause babe?",
 	"the balls were on a roll...",
@@ -221,6 +223,7 @@ func die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	clear_run_enemies()
 	velocity = Vector2.ZERO
 	gun.visible = false
 	gun_spin.visible = false
@@ -275,7 +278,7 @@ func create_afterimage() -> void:
 	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ghost.modulate = afterimage_color
 	ghost.z_index = sprite.z_index - 1
-	get_parent().add_child(ghost)
+	get_tree().current_scene.get_parent().add_child(ghost)
 	var tween := create_tween()
 	tween.tween_property(ghost, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(ghost.queue_free)
@@ -307,7 +310,7 @@ func shoot() -> void:
 		return
 	var ball = ping_pong_ball_scene.instantiate()
 	ball.configure_upgrades(upgrade_tiers)
-	get_parent().add_child(ball)
+	get_tree().current_scene.get_parent().add_child(ball)
 	ball.global_position = muzzle.global_position
 	var shoot_direction := Vector2.RIGHT.rotated(
 		gun_pivot.global_rotation
@@ -328,7 +331,7 @@ func spawn_split_balls(death_position: Vector2) -> void:
 		var direction := Vector2.RIGHT.rotated(angle)
 		var ball = ping_pong_ball_scene.instantiate()
 		ball.triggers_ballplosion = false
-		get_parent().add_child(ball)
+		get_tree().current_scene.get_parent().add_child(ball)
 		ball.global_position = death_position + direction * 30.0
 		ball.configure_upgrades(upgrade_tiers)
 		ball.set_direction(direction)
@@ -456,7 +459,7 @@ func spawn_enemy() -> void:
 	if enemy_scene == null:
 		return
 	var enemy = enemy_scene.instantiate()
-	get_parent().add_child(enemy)
+	get_tree().current_scene.get_parent().add_child(enemy)
 	var viewport_size := get_viewport_rect().size
 	var camera_zoom: Vector2 = $Camera2D.zoom
 	var half_size: Vector2 = viewport_size / camera_zoom / 2.0
@@ -509,7 +512,7 @@ func spawn_fast_enemy() -> void:
 	if enemy_fast_scene == null:
 		return
 	var enemy = enemy_fast_scene.instantiate()
-	get_parent().add_child(enemy)
+	get_tree().current_scene.get_parent().add_child(enemy)
 	var viewport_size: Vector2 = get_viewport_rect().size
 	var camera_zoom: Vector2 = $Camera2D.zoom
 	var half_size: Vector2 = viewport_size / camera_zoom / 2.0
@@ -605,26 +608,22 @@ func blink_shield() -> void:
 	shield_sprite.visible = false
 
 func process_enemy_contacts() -> void:
-	var current_contacts: Dictionary = {}
 	if is_dashing:
 		contacting_enemies.clear()
 		return
-	var enemies := get_tree().get_nodes_in_group("enemies")
-	for enemy in enemies:
+	var current_contacts: Dictionary = {}
+	for i in range(get_slide_collision_count()):
+		var collision := get_slide_collision(i)
+		var enemy := collision.get_collider()
 		if not is_instance_valid(enemy):
 			continue
-		var distance: float = global_position.distance_to(
-			enemy.global_position
-		)
-		var contact_distance: float = 42.0
-		if enemy.is_in_group("baby_enemies"):
-			contact_distance = 42.0
-		if distance <= contact_distance:
-			var enemy_id: int = enemy.get_instance_id()
-			current_contacts[enemy_id] = true
-			if not contacting_enemies.has(enemy_id):
-				times_touched += 1
-				take_player_damage(1)
+		if not enemy.is_in_group("enemies"):
+			continue
+		var enemy_id: int = enemy.get_instance_id()
+		current_contacts[enemy_id] = true
+		if not contacting_enemies.has(enemy_id):
+			times_touched += 1
+			take_player_damage(1)
 	contacting_enemies = current_contacts
 
 func update_health_ui() -> void:
@@ -963,7 +962,7 @@ func spawn_baby_enemy() -> void:
 	if get_tree().get_nodes_in_group("baby_enemies").size() >= baby_enemy_cap:
 		return
 	var enemy = baby_enemy_scene.instantiate()
-	get_parent().add_child(enemy)
+	get_tree().current_scene.get_parent().add_child(enemy)
 	var viewport_size := get_viewport_rect().size
 	var half_size: Vector2 = viewport_size / $Camera2D.zoom / 2.0
 	var side := randi_range(0, 3)
@@ -1093,6 +1092,7 @@ func open_pause_menu() -> void:
 	pause_play_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pause_play_button.pressed.connect(resume_game)
 	pause_overlay.add_child(pause_play_button)
+	_create_pause_restart_button(get_viewport_rect().size)
 	pause_play_frame_index = 0
 	pause_animation_timer = Timer.new()
 	pause_animation_timer.wait_time = 0.35
@@ -1103,10 +1103,11 @@ func open_pause_menu() -> void:
 	pause_animation_timer.start()
 
 func _animate_pause_play() -> void:
-	if not is_instance_valid(pause_play_button):
-		return
 	pause_play_frame_index = 1 - pause_play_frame_index
-	pause_play_button.texture_normal = pause_play_frames[pause_play_frame_index]
+	if is_instance_valid(pause_play_button):
+		pause_play_button.texture_normal = pause_play_frames[pause_play_frame_index]
+	if is_instance_valid(pause_restart_button):
+		pause_restart_button.texture_normal = pause_restart_frames[pause_play_frame_index]
 
 func resume_game() -> void:
 	if not pause_active:
@@ -1145,9 +1146,17 @@ func spawn_health_drop(drop_position: Vector2) -> void:
 	circle.radius = 28.0
 	collision.shape = circle
 	drop.add_child(collision)
-	get_parent().add_child(drop)
+	get_tree().current_scene.get_parent().add_child(drop)
 	var offset := Vector2.RIGHT.rotated(randf() * TAU) * 90.0
 	drop.global_position = drop_position + offset
+
+func clear_run_enemies() -> void:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy):
+			enemy.queue_free()
+	for enemy in get_tree().get_nodes_in_group("baby_enemies"):
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion():
+			enemy.queue_free()
 
 func play_player_hit_feedback() -> void:
 	var closest_enemy: Node2D = null
@@ -1525,5 +1534,55 @@ func _animate_retry_button() -> void:
 	retry_button.texture_normal = retry_frames[retry_frame_index]
 
 func _retry_to_menu() -> void:
+	clear_run_enemies()
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://MainMenu.tscn")
+
+func _create_pause_restart_button(screen: Vector2) -> void:
+	var texture := load("res://restart.png") as Texture2D
+	var frame_width := texture.get_width() / 2.0
+	var frame_height := float(texture.get_height())
+	var frame_one := AtlasTexture.new()
+	frame_one.atlas = texture
+	frame_one.region = Rect2(0, 0, frame_width, frame_height)
+	var frame_two := AtlasTexture.new()
+	frame_two.atlas = texture
+	frame_two.region = Rect2(frame_width, 0, frame_width, frame_height)
+	pause_restart_frames = [frame_one, frame_two]
+	var button_shadow := TextureRect.new()
+	button_shadow.texture = frame_one
+	button_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	button_shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	button_shadow.size = Vector2(124, 60)
+	button_shadow.position = Vector2(
+		screen.x / 2.0 - 62 + 2.5,
+		screen.y / 2.0 + 85 + 5
+	)
+	button_shadow.modulate = Color(0, 0, 0, 0.5882353)
+	button_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_overlay.add_child(button_shadow)
+	pause_restart_button = TextureButton.new()
+	pause_restart_button.texture_normal = frame_one
+	pause_restart_button.ignore_texture_size = true
+	pause_restart_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	pause_restart_button.size = Vector2(124, 60)
+	pause_restart_button.position = Vector2(
+		screen.x / 2.0 - 62,
+		screen.y / 2.0 + 85
+	)
+	pause_restart_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pause_restart_button.pressed.connect(_end_run_from_pause)
+	pause_overlay.add_child(pause_restart_button)
+
+func _end_run_from_pause() -> void:
+	if not pause_active or is_dead:
+		return
+	pause_active = false
+	if is_instance_valid(pause_overlay):
+		pause_overlay.queue_free()
+	pause_overlay = null
+	pause_play_button = null
+	pause_restart_button = null
+	pause_animation_timer = null
+	get_tree().paused = false
+	die()

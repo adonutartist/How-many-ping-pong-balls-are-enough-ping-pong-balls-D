@@ -59,8 +59,8 @@ animations = [{
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_txj4k"]
-radius = 17.499998
-height = 41.0
+radius = 13.124999
+height = 36.249996
 
 [node name="Enemy" type="CharacterBody2D" unique_id=1056767787 groups=["enemies"]]
 scale = Vector2(1.6, 1.6)
@@ -79,5 +79,5 @@ sprite_frames = SubResource("SpriteFrames_txj4k")
 animation = &"hurt"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1438770434]
-position = Vector2(0, -1.5)
+position = Vector2(0, -7.1054274e-15)
 shape = SubResource("CapsuleShape2D_txj4k")

@@ -94,7 +94,7 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_4ffog"]
-size = Vector2(39.333336, 34.666668)
+size = Vector2(34, 25)
 
 [node name="EnemyFast" type="CharacterBody2D" unique_id=841333223 groups=["enemies"]]
 scale = Vector2(3, 3)
@@ -117,5 +117,5 @@ animation = &"walk"
 frame_progress = 0.6266606
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1993794004]
-position = Vector2(1, 4.666666)
+position = Vector2(1.999999, 7.5)
 shape = SubResource("RectangleShape2D_4ffog")
