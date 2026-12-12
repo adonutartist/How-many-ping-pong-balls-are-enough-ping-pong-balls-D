@@ -31,7 +31,7 @@ func _create_background(screen: Vector2) -> void:
 	var background: Node2D = Node2D.new()
 	background.name = "MenuBackground"
 	background.position = Vector2(screen.x * 0.75, screen.y * 0.5)
-	background.scale = Vector2(3, 3)
+	background.scale = Vector2(1, 1)
 	background.z_index = -10
 	add_child(background)
 	ground.modulate = Color(0.71, 0.876, 0.968, 1.0)

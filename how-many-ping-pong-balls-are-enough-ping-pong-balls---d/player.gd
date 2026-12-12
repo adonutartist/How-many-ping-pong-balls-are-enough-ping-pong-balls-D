@@ -26,7 +26,7 @@ var dash_timer: float = 0.0
 var card_flip_animating: Array[bool] = []
 var donuts_collected: int = 0
 var pending_donuts: int = 0
-var next_upgrade_cost: int = 1
+var next_upgrade_cost: int = 5
 var donut_text: Label
 var afterimage_timer: float = 0.0
 var dash_direction: Vector2 = Vector2.RIGHT
@@ -488,6 +488,7 @@ func spawn_enemy() -> void:
 	enemy.target = self
 
 func _ready() -> void:
+	sprite.animation_finished.connect(_on_animated_sprite_2d_animation_finished)
 	add_to_group("player")
 	epic_front.atlas = preload("res://EpicCard.png")
 	epic_front.region = Rect2(52, 0, 52, 68)
@@ -669,6 +670,7 @@ func setup_health_ui() -> void:
 	health_text.add_theme_color_override("font_shadow_color", Color.BLACK)
 	health_text.add_theme_constant_override("shadow_offset_x", 2)
 	health_text.add_theme_constant_override("shadow_offset_y", 2)
+	health_text.add_theme_font_size_override("font_size", 24)
 	donut_text = Label.new()
 	$HUD.add_child(donut_text)
 	donut_text.anchor_left = 1.0
@@ -683,6 +685,7 @@ func setup_health_ui() -> void:
 	donut_text.add_theme_color_override("font_shadow_color", Color.BLACK)
 	donut_text.add_theme_constant_override("shadow_offset_x", 2)
 	donut_text.add_theme_constant_override("shadow_offset_y", 2)
+	donut_text.add_theme_font_size_override("font_size", 24)
 	update_donut_ui()
 
 func _on_shield_animation_finished() -> void:
@@ -705,7 +708,7 @@ func process_pending_donuts() -> void:
 		donuts_collected += 1
 		if donuts_collected >= next_upgrade_cost:
 			donuts_collected -= next_upgrade_cost
-			next_upgrade_cost += 1
+			next_upgrade_cost += 3
 			upgrade_level += 1
 			update_donut_ui()
 			open_level_up()
@@ -1313,8 +1316,6 @@ func close_tutorial() -> void:
 	tutorial_overlay = null
 	get_tree().paused = false
 
-
-
 var death_overlay: Control
 var death_message_label: Label
 var survival_label: Label
@@ -1325,7 +1326,6 @@ var final_message_label: Label
 var retry_button: TextureButton
 var retry_frames: Array[AtlasTexture] = []
 var retry_frame_index: int = 0
-
 var death_messages: Array[String] = [
 	"my dog can do better than this xD",
 	"go play some other game, son :p",
@@ -1403,7 +1403,7 @@ func show_death_screen() -> void:
 		_update_survival_display,
 		0.0,
 		survival_time,
-		maxf(survival_time * 0.12, 0.8)
+		maxf(survival_time * 0.03, 0.5)
 	)
 	await time_tween.finished
 	death_message_label = _make_death_label(
