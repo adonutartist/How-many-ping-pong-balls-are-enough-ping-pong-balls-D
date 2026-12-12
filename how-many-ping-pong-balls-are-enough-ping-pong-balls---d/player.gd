@@ -983,8 +983,8 @@ func setup_pause_button() -> void:
 	pause_button.texture_normal = pause_texture
 	pause_button.ignore_texture_size = true
 	pause_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	pause_button.size = Vector2(50, 50)
-	pause_button.position = Vector2(25, 25)
+	pause_button.size = Vector2(68, 68)
+	pause_button.position = Vector2(16, 16)
 	pause_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pause_button.pressed.connect(open_pause_menu)
 	var shadow := TextureRect.new()
