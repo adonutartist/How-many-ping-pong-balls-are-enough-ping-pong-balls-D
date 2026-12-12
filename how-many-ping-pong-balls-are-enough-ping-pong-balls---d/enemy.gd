@@ -6,6 +6,9 @@ extends CharacterBody2D
 @export var hurt_duration: float = 0.25
 var health: int
 var target: Node2D
+var target_manager: Node
+@export var avoidance_radius: float = 65.0
+@export var avoidance_strength: float = 2.5
 var hurt_timer: float = 0.0
 @export var stop_distance: float = 50.0
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -15,6 +18,7 @@ const DONUT_DROP_SCENE = preload("res://DonutDrop.tscn")
 const DEATH_EFFECT_SCENE = preload("res://DeathEffect.tscn")
 
 func _ready() -> void:
+	target_manager = get_tree().get_first_node_in_group("enemy_target_manager")
 	health = max_health
 	collision_layer = 2
 	collision_mask = 3
@@ -38,13 +42,32 @@ func _physics_process(delta: float) -> void:
 	else:
 		var to_target := target.global_position - global_position
 		var distance := to_target.length()
+		var direction := Vector2.ZERO
 		if distance > stop_distance:
-			var direction := to_target.normalized()
-			velocity = direction * speed
-			if direction.x != 0.0:
-				sprite.flip_h = direction.x < 0.0
-		else:
-			velocity = Vector2.ZERO
+			direction = to_target.normalized()
+		var separation := Vector2.ZERO
+		var nearby_enemies: Array = (
+			target_manager.get_nearby_enemies(global_position)
+			if is_instance_valid(target_manager)
+			else []
+		)
+		for other in nearby_enemies:
+			if other == self or not is_instance_valid(other):
+				continue
+			var offset: Vector2 = global_position - other.global_position
+			var other_distance := offset.length()
+			if other_distance < avoidance_radius:
+				if other_distance > 0.001:
+					separation += offset.normalized() * (
+						(avoidance_radius - other_distance) / avoidance_radius
+					)
+				else:
+					var angle := float(get_instance_id() % 360) * PI / 180.0
+					separation += Vector2.RIGHT.rotated(angle)
+		direction = (direction + separation.limit_length(1.0) * avoidance_strength).normalized()
+		velocity = direction * speed
+		if direction.x != 0.0:
+			sprite.flip_h = direction.x < 0.0
 	move_and_slide()
 
 func take_damage(

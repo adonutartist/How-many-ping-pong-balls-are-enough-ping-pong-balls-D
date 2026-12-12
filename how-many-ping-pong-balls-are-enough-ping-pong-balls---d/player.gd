@@ -8,8 +8,8 @@ var is_dashing: bool = false
 const HEALTH_DROP_TEXTURE = preload("res://Health.png")
 var health_drop_chance: float = 0.05
 var knockback_velocity: Vector2 = Vector2.ZERO
-@export var player_hit_knockback: float = 180.0
-@export var knockback_friction: float = 1000.0
+@export var player_hit_knockback: float = 600.0
+@export var knockback_friction: float = 1800.0
 var hit_flash_tween: Tween
 @export var baby_enemy_scene: PackedScene
 @export var enemy_scene: PackedScene
@@ -202,7 +202,8 @@ func _physics_process(delta: float) -> void:
 			sprite.play("walk")
 		else:
 			sprite.play("idle")
-	velocity += knockback_velocity
+	if not is_dashing:
+		velocity += knockback_velocity
 	knockback_velocity = knockback_velocity.move_toward(
 		Vector2.ZERO,
 		knockback_friction * delta
