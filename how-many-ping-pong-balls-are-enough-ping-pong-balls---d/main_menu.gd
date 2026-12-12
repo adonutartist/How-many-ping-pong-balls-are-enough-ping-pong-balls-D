@@ -1,7 +1,9 @@
 extends Node2D
 var intro_active: bool = true
 var intro_overlay: ColorRect
+var intro_layer: CanvasLayer
 var intro_label: RichTextLabel
+const INTRO_SAVE_PATH: String = "user://intro.cfg"
 var intro_balls: Array[Dictionary] = []
 const PLAYER_SCENE: PackedScene = preload("res://Player.tscn")
 const GHOST_SCENE: PackedScene = preload("res://Enemy.tscn")
@@ -26,7 +28,13 @@ func _ready() -> void:
 	_create_menu_art(screen)
 	randomize()
 	ball_spawn_timer = randf_range(2.0, 5.0)
-	call_deferred("_play_opening_cutscene")
+	var config := ConfigFile.new()
+	var error := config.load(INTRO_SAVE_PATH)
+	if error == OK and config.get_value("intro", "completed", false):
+		intro_active = false
+	else:
+		intro_active = true
+		call_deferred("_play_opening_cutscene")
 
 func _create_background(screen: Vector2) -> void:
 	var source: Node = PLAYER_SCENE.instantiate()
@@ -416,13 +424,17 @@ func _update_menu_balls(delta: float) -> void:
 		menu_balls[i] = data
 
 func _create_intro_overlay() -> void:
+	intro_layer = CanvasLayer.new()
+	intro_layer.name = "IntroLayer"
+	intro_layer.layer = 10
+	add_child(intro_layer)
 	intro_overlay = ColorRect.new()
 	intro_overlay.name = "OpeningCutscene"
 	intro_overlay.color = Color.WHITE
 	intro_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	intro_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	intro_overlay.z_index = 100
-	add_child(intro_overlay)
+	intro_layer.add_child(intro_overlay)
 	intro_label = RichTextLabel.new()
 	intro_label.name = "IntroText"
 	intro_label.bbcode_enabled = true
@@ -448,6 +460,7 @@ func _show_intro_line(
 	hold_time: float = 1.3
 ) -> void:
 	intro_label.text = message
+	await get_tree().process_frame
 	intro_label.visible_characters = 0
 	var total_characters: int = intro_label.get_total_character_count()
 	for i in range(total_characters):
@@ -517,7 +530,11 @@ func _play_opening_cutscene() -> void:
 		2.5
 	)
 	_clear_intro_balls()
-	intro_overlay.queue_free()
+	var config := ConfigFile.new()
+	config.set_value("intro", "completed", true)
+	config.save(INTRO_SAVE_PATH)
+	intro_layer.queue_free()
+	intro_layer = null
 	intro_overlay = null
 	intro_label = null
 	intro_active = false
@@ -534,7 +551,7 @@ func _replace_intro_balls(amount: int) -> void:
 		ball.collision_mask = 0
 		var ball_scale: float = randf_range(0.35, 0.55)
 		ball.scale = Vector2.ONE * ball_scale
-		ball.z_index = 101
+		ball.z_index = 1
 		var side: int = randi_range(0, 3)
 		var spawn_position: Vector2
 		match side:
@@ -559,7 +576,7 @@ func _replace_intro_balls(amount: int) -> void:
 					screen.y + 65
 				)
 		ball.global_position = spawn_position
-		add_child(ball)
+		intro_layer.add_child(ball)
 		var destination := Vector2(
 			randf_range(screen.x * 0.1, screen.x * 0.9),
 			randf_range(screen.y * 0.1, screen.y * 0.9)
