@@ -390,10 +390,10 @@ func spawn_wave_enemy() -> void:
 		baby_chance = 0.0
 		burst_chance = 0.0
 	if upgrade_level >= 8:
-		enemy_count = 7
-		fast_chance = 30.0
-		baby_chance = 30.0
-		burst_chance = 35.0
+		enemy_count = 5
+		fast_chance = 25.0
+		baby_chance = 20.0
+		burst_chance = 25.0
 	if upgrade_level >= 13:
 		enemy_count = 10
 		fast_chance = 35.0
@@ -434,8 +434,8 @@ func spawn_chaos_burst() -> void:
 	var burst_chance := 20.0
 	var burst_size := 5
 	if upgrade_level >= 8:
-		burst_chance = 35.0
-		burst_size = 7
+		burst_chance = 25.0
+		burst_size = 6
 	if upgrade_level >= 13:
 		burst_chance = 50.0
 		burst_size = 9
