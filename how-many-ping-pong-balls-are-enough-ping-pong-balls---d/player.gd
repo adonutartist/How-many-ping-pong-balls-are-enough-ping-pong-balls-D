@@ -653,6 +653,7 @@ func process_pending_donuts() -> void:
 		if donuts_collected >= next_upgrade_cost:
 			donuts_collected -= next_upgrade_cost
 			next_upgrade_cost += 1
+			upgrade_level += 1
 			update_donut_ui()
 			open_level_up()
 			return
