@@ -5,6 +5,11 @@ extends CharacterBody2D
 @export var afterimage_interval: float = 0.05
 @export var afterimage_color: Color = Color(0.2, 0.9, 0.85, 0.65)
 var is_dashing: bool = false
+var survival_time: float = 0.0
+var enemies_killed: int = 0
+var times_touched: int = 0
+var total_donuts_collected: int = 0
+var death_screen_started: bool = false
 const HEALTH_DROP_TEXTURE = preload("res://Health.png")
 var health_drop_chance: float = 0.05
 var knockback_velocity: Vector2 = Vector2.ZERO
@@ -228,6 +233,7 @@ func die() -> void:
 func _on_animated_sprite_2d_animation_finished() -> void:
 	if sprite.animation == "death":
 		sprite.pause()
+		call_deferred("show_death_screen")
 
 func start_dash(direction: Vector2) -> void:
 	is_dashing = true
@@ -347,6 +353,8 @@ func finish_reload() -> void:
 	fire_timer = 0.0
 
 func _process(_delta: float) -> void:
+	if not is_dead and not get_tree().paused:
+		survival_time += _delta
 	player_shadow.animation = sprite.animation
 	player_shadow.frame = sprite.frame
 	player_shadow.frame_progress = sprite.frame_progress
@@ -614,6 +622,7 @@ func process_enemy_contacts() -> void:
 			var enemy_id: int = enemy.get_instance_id()
 			current_contacts[enemy_id] = true
 			if not contacting_enemies.has(enemy_id):
+				times_touched += 1
 				take_player_damage(1)
 	contacting_enemies = current_contacts
 
@@ -681,7 +690,11 @@ func _on_shield_animation_finished() -> void:
 		shield_sprite.pause()
 		shield_sprite.frame = shield_sprite.sprite_frames.get_frame_count("shield") - 1
 
+func record_enemy_kill() -> void:
+	enemies_killed += 1
+
 func collect_donut(amount: int = 1) -> void:
+	total_donuts_collected += amount
 	pending_donuts += amount
 	if not level_up_active:
 		process_pending_donuts()
@@ -1299,3 +1312,218 @@ func close_tutorial() -> void:
 	tutorial_overlay.queue_free()
 	tutorial_overlay = null
 	get_tree().paused = false
+
+
+
+var death_overlay: Control
+var death_message_label: Label
+var survival_label: Label
+var enemies_label: Label
+var touches_label: Label
+var donuts_label: Label
+var final_message_label: Label
+var retry_button: TextureButton
+var retry_frames: Array[AtlasTexture] = []
+var retry_frame_index: int = 0
+
+var death_messages: Array[String] = [
+	"my dog can do better than this xD",
+	"go play some other game, son :p",
+	"even the donuts survived longer than you ;-;",
+	"the ghosts weren't even trying...",
+	"that was certainly one of the attempts ever.",
+	"skill issue detected. sending help...",
+	"the nemos are celebrating your defeat.",
+	"you had ONE job. just one.",
+	"the ping pong balls send their condolences.",
+	"perhaps walking into everything wasn't the plan?",
+	"the arena has officially rejected you.",
+	"well... at least you tried :D",
+	"sorry babe you lost in my game :p just like you list in your life xD"
+]
+
+func _make_death_label(
+	parent: Control,
+	font_size: int,
+	y_position: float
+) -> Label:
+	var label := Label.new()
+	label.position = Vector2(20, y_position)
+	label.size = Vector2(
+		get_viewport_rect().size.x - 40,
+		55
+	)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", Color.WHITE)
+	label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	label.add_theme_constant_override("shadow_offset_x", 3)
+	label.add_theme_constant_override("shadow_offset_y", 4)
+	label.add_theme_constant_override("outline_size", 2)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(label)
+	return label
+
+func show_death_screen() -> void:
+	if death_screen_started:
+		return
+	death_screen_started = true
+	get_tree().paused = true
+	var screen := get_viewport_rect().size
+	var center_y := screen.y * 0.5
+	death_overlay = Control.new()
+	death_overlay.name = "DeathScreen"
+	death_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	death_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	death_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	$HUD.add_child(death_overlay)
+	var darkness := ColorRect.new()
+	darkness.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	darkness.color = Color(0, 0, 0, 0)
+	darkness.mouse_filter = Control.MOUSE_FILTER_STOP
+	death_overlay.add_child(darkness)
+	var dark_tween := death_overlay.create_tween()
+	dark_tween.tween_property(
+		darkness,
+		"color:a",
+		0.86,
+		0.8
+	)
+	await dark_tween.finished
+	survival_label = _make_death_label(
+		death_overlay,
+		58,
+		center_y - 115
+	)
+	survival_label.text = "00:00"
+	var time_tween := death_overlay.create_tween()
+	time_tween.tween_method(
+		_update_survival_display,
+		0.0,
+		survival_time,
+		maxf(survival_time * 0.12, 0.8)
+	)
+	await time_tween.finished
+	death_message_label = _make_death_label(
+		death_overlay,
+		25,
+		center_y - 185
+	)
+	await _type_death_text(
+		death_message_label,
+		death_messages.pick_random()
+	)
+	enemies_label = _make_death_label(
+		death_overlay,
+		25,
+		center_y - 20
+	)
+	touches_label = _make_death_label(
+		death_overlay,
+		25,
+		center_y + 30
+	)
+	donuts_label = _make_death_label(
+		death_overlay,
+		25,
+		center_y + 80
+	)
+	await _count_death_score(
+		enemies_label,
+		"ENEMIES DEFEATED: ",
+		enemies_killed
+	)
+	await _count_death_score(
+		touches_label,
+		"NEMO TOUCHES: ",
+		times_touched
+	)
+	await _count_death_score(
+		donuts_label,
+		"DIABETIC DONUTS: ",
+		total_donuts_collected
+	)
+	final_message_label = _make_death_label(
+		death_overlay,
+		21,
+		center_y + 140
+	)
+	await _type_death_text(
+		final_message_label,
+		"take a screenshot and share your skill issue with other nemos in the comments section :D"
+	)
+	_create_death_retry_button(screen)
+
+func _update_survival_display(value: float) -> void:
+	var total_seconds := int(value)
+	var minutes := total_seconds / 60
+	var seconds := total_seconds % 60
+	survival_label.text = "%02d:%02d" % [minutes, seconds]
+
+func _count_death_score(
+	label: Label,
+	prefix: String,
+	target_value: int
+) -> void:
+	label.text = prefix + "0"
+	var tween := death_overlay.create_tween()
+	tween.tween_method(
+		_set_death_score.bind(label, prefix),
+		0.0,
+		float(target_value),
+		0.85
+	)
+	await tween.finished
+
+func _set_death_score(
+	value: float,
+	label: Label,
+	prefix: String
+) -> void:
+	label.text = prefix + str(roundi(value))
+
+func _type_death_text(label: Label, message: String) -> void:
+	label.text = ""
+	for i in range(message.length()):
+		label.text += message[i]
+		await get_tree().create_timer(0.035, true).timeout
+
+func _create_death_retry_button(screen: Vector2) -> void:
+	var texture := load("res://restart.png") as Texture2D
+	var frame_width := texture.get_width() / 2.0
+	var frame_height := float(texture.get_height())
+	var frame_one := AtlasTexture.new()
+	frame_one.atlas = texture
+	frame_one.region = Rect2(0, 0, frame_width, frame_height)
+	var frame_two := AtlasTexture.new()
+	frame_two.atlas = texture
+	frame_two.region = Rect2(frame_width, 0, frame_width, frame_height)
+	retry_frames = [frame_one, frame_two]
+	retry_button = TextureButton.new()
+	retry_button.texture_normal = retry_frames[0]
+	retry_button.ignore_texture_size = true
+	retry_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	retry_button.size = Vector2(190, 95)
+	retry_button.position = Vector2(
+		screen.x * 0.5 - 95,
+		screen.y * 0.5 + 195
+	)
+	retry_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	retry_button.pressed.connect(_retry_to_menu)
+	death_overlay.add_child(retry_button)
+	var animation_timer := Timer.new()
+	animation_timer.wait_time = 0.22
+	animation_timer.autostart = true
+	animation_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	animation_timer.timeout.connect(_animate_retry_button)
+	death_overlay.add_child(animation_timer)
+
+func _animate_retry_button() -> void:
+	retry_frame_index = 1 - retry_frame_index
+	retry_button.texture_normal = retry_frames[retry_frame_index]
+
+func _retry_to_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://MainMenu.tscn")

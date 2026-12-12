@@ -81,6 +81,8 @@ func take_damage(
 	hurt_timer = hurt_duration
 	sprite.play("hurt")
 	if health <= 0:
+		if is_instance_valid(target) and target.has_method("record_enemy_kill"):
+			target.record_enemy_kill()
 		var death_position := global_position
 		var death_effect = DEATH_EFFECT_SCENE.instantiate()
 		get_parent().add_child(death_effect)
